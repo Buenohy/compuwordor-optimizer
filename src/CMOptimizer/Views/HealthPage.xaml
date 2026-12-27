@@ -1,0 +1,29 @@
+<v:PageBase x:Class="CMOptimizer.Views.HealthPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader Title="Exame de saúde" Description="Confere disco, memória, temperatura, proteção, atualizações, drivers e travamentos. Nada é mudado durante o exame.">
+                <c:Actions>
+                    <Button x:Name="RunButton" Style="{StaticResource Primary}" c:Ui.Icon="heartbeat" Content="Examinar agora" Click="RunClick" />
+                </c:Actions>
+            </c:PageHeader>
+            <TextBlock x:Name="Summary" Style="{StaticResource H2}" Margin="0,0,0,10" TextWrapping="Wrap" />
+            <c:CheckStrip x:Name="Strip" Height="34" Margin="0,0,0,18" />
+            <StackPanel x:Name="ProblemBox" Margin="0,0,0,18" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource H2}" Text="Para resolver" Margin="0,0,0,8" />
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="Problems" /></Border>
+            </StackPanel>
+            <StackPanel x:Name="GoodBox" Visibility="Collapsed">
+                <TextBlock x:Name="GoodTitle" Style="{StaticResource H2}" Text="Em ordem" Margin="0,0,0,8" />
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="Good" /></Border>
+            </StackPanel>
+            <StackPanel x:Name="UnknownBox" Margin="0,18,0,0" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource H2}" Text="O Windows não respondeu" Margin="0,0,0,8" />
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="Unknown" /></Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

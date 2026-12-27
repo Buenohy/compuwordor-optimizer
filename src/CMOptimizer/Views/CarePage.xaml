@@ -1,0 +1,82 @@
+<v:PageBase x:Class="CMOptimizer.Views.CarePage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader Title="Otimização automática" Description="O CMOptimizer fica ao lado do relógio, vigia o PC e age sozinho quando algo passa do limite.">
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="Main" Style="{StaticResource Switch}" Click="MainClick" AutomationProperties.Name="Otimização automática" />
+                    <TextBlock x:Name="MainText" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="10,0,0,0" MinWidth="62" />
+                </StackPanel>
+            </c:PageHeader>
+
+            <!-- Ligada, mas algo impede de funcionar o tempo todo -->
+            <Border x:Name="GapBox" Style="{StaticResource Panel}" Background="{DynamicResource AttentionSoft}" BorderThickness="0" Padding="{DynamicResource RowPad}" Margin="0,0,0,12" Visibility="Collapsed">
+                <c:Split>
+                    <TextBlock x:Name="GapText" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                    <Button x:Name="GapButton" Content="Resolver" Click="GapClick" />
+                </c:Split>
+            </Border>
+
+            <Border Style="{StaticResource Panel}">
+                <StackPanel x:Name="Rules">
+                    <c:Row x:Name="MemoryRow" Icon="memory" Title="Memória">
+                        <CheckBox x:Name="MemoryOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Cuidar da memória" />
+                        <c:Row.Footer>
+                            <StackPanel>
+                                <c:LimitBar x:Name="MemoryBar" Margin="0,10,0,0" />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition MaxWidth="320" />
+                                        <ColumnDefinition Width="42" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource Muted}" Text="Agir acima de" VerticalAlignment="Center" />
+                                    <Slider x:Name="MemoryLimit" Grid.Column="1" Minimum="60" Maximum="95" SmallChange="1" LargeChange="5" Margin="12,0,0,0" ValueChanged="LimitChanged" AutomationProperties.Name="Limite de memória" />
+                                    <TextBlock x:Name="MemoryLimitText" Grid.Column="2" Style="{StaticResource Number}" TextAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
+                        </c:Row.Footer>
+                    </c:Row>
+                    <c:Row x:Name="TempRow" Icon="broom" Title="Arquivos temporários">
+                        <CheckBox x:Name="TempOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Cuidar dos temporários" />
+                        <c:Row.Footer>
+                            <StackPanel>
+                                <c:LimitBar x:Name="TempBar" Margin="0,10,0,0" />
+                                <DockPanel Margin="0,8,0,0">
+                                    <TextBlock Style="{StaticResource Muted}" Text="Agir acima de" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="TempLimit" HorizontalAlignment="Left" MinWidth="110" Height="30" Margin="12,0,0,0" SelectionChanged="TempLimitChanged" AutomationProperties.Name="Limite de temporários" />
+                                </DockPanel>
+                            </StackPanel>
+                        </c:Row.Footer>
+                    </c:Row>
+                    <c:Row x:Name="DiskRow" Icon="hard-drives" Title="Espaço no disco">
+                        <CheckBox x:Name="DiskOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Cuidar do espaço no disco" />
+                        <c:Row.Footer>
+                            <c:LimitBar x:Name="DiskBar" Margin="0,10,0,0" />
+                        </c:Row.Footer>
+                    </c:Row>
+                    <c:Row x:Name="CpuRow" Icon="cpu" Title="Programas pesados">
+                        <CheckBox x:Name="CpuOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Cuidar de programas pesados" />
+                        <c:Row.Footer>
+                            <c:LimitBar x:Name="CpuBar" Margin="0,10,0,0" />
+                        </c:Row.Footer>
+                    </c:Row>
+                    <c:Row Icon="bell" Title="Avisar quando agir" Description="Um aviso curto ao lado do relógio. Durante jogos em tela cheia e apresentações, não aparece." Last="True">
+                        <CheckBox x:Name="NotifyOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Avisar quando agir" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource H2}" Text="O que já fez" Margin="{DynamicResource SectionGap}" />
+            <Border Style="{StaticResource Panel}">
+                <Grid>
+                    <StackPanel x:Name="Done" />
+                    <c:EmptyState x:Name="DoneEmpty" Icon="gauge" Title="Nada passou do limite ainda" Description="Quando ele agir, aparece aqui o que fez e por quê." />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

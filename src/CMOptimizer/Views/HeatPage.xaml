@@ -1,0 +1,25 @@
+<v:PageBase x:Class="CMOptimizer.Views.HeatPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader Title="Temperatura" Description="Lida direto dos sensores de cada peça, a cada dois segundos." />
+
+            <!-- Falta algo para ler o processador e a memória -->
+            <Border x:Name="GapBox" Style="{StaticResource Panel}" Background="{DynamicResource AccentSoft}" BorderThickness="0" Padding="{DynamicResource RowPad}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                    <c:Split>
+                        <TextBlock x:Name="GapText" Style="{StaticResource Body}" VerticalAlignment="Center" />
+                        <Button x:Name="GapButton" Style="{StaticResource Primary}" Click="GapClick" />
+                    </c:Split>
+                    <c:BlockProgress x:Name="Busy" Margin="0,12,0,2" Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="Box" Style="{StaticResource Panel}"><StackPanel x:Name="Parts" /></Border>
+            <TextBlock x:Name="Foot" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

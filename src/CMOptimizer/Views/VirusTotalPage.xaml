@@ -1,0 +1,14 @@
+<v:PageBase x:Class="CMOptimizer.Views.VirusTotalPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <Grid Margin="{DynamicResource PageSide}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <c:PageHeader x:Name="Head" Title="VirusTotal" Description="Confere a assinatura, a pasta e o hash de cada processo em execução." Margin="{DynamicResource HeadPad}" />
+        <v:VirusTotalView x:Name="View" Grid.Row="1" />
+    </Grid>
+</v:PageBase>

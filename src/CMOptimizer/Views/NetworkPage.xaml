@@ -1,0 +1,106 @@
+<v:PageBase x:Class="CMOptimizer.Views.NetworkPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader Title="Rede" Description="Testa a conexão passo a passo, do cabo até os sites, e mostra onde está o problema.">
+                <c:Actions>
+                    <Button x:Name="CheckButton" Style="{StaticResource Primary}" c:Ui.Icon="wifi-high" Content="Verificar rede" Click="CheckClick" />
+                </c:Actions>
+            </c:PageHeader>
+            <!-- Caminho da conexão -->
+            <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}" Margin="0,0,0,12">
+                <StackPanel>
+                    <c:Split Stack="True" Below="4" Margin="0,0,0,14">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource H2}" Text="Caminho da conexão" />
+                            <TextBlock x:Name="RouteText" Style="{StaticResource Muted}" FontSize="13.5" Text="Medindo cada trecho..." AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                        <Button x:Name="RouteButton" Style="{StaticResource Quiet}" Height="28" Margin="-10,0" c:Ui.Icon="arrows-clockwise" Content="Medir de novo" Click="RouteClick" />
+                    </c:Split>
+                    <Grid x:Name="Route" Visibility="{DynamicResource FullOnly}" />
+                    <StackPanel x:Name="RouteList" Visibility="{DynamicResource CompactOnly}" Margin="-13,0" />
+                </StackPanel>
+            </Border>
+
+            <c:Columns First=".555">
+                <Border Style="{StaticResource Panel}">
+                    <Grid>
+                        <StackPanel x:Name="Steps" />
+                        <c:EmptyState x:Name="StepsEmpty" Icon="wifi-high" Title="Pronto para verificar" Description="Leva cerca de 15 segundos e não muda nada no PC." />
+                    </Grid>
+                </Border>
+                <StackPanel>
+                    <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button x:Name="SpeedButton" DockPanel.Dock="Right" Content="Medir" Click="SpeedClick" />
+                                <TextBlock Style="{StaticResource H2}" Text="Velocidade" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Muted}" Text="Recebendo" />
+                                    <TextBlock x:Name="Down" Style="{StaticResource Number}" FontSize="26" Text="-" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Style="{StaticResource Muted}" Text="Enviando" />
+                                    <TextBlock x:Name="Up" Style="{StaticResource Number}" FontSize="26" Text="-" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Faint}" Margin="0,10,0,0" Text="Usa o servidor público da Cloudflare e gasta até algumas centenas de MB em conexões rápidas." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H2}" Text="DNS" />
+                            <TextBlock x:Name="DnsText" Style="{StaticResource Muted}" Margin="0,0,0,12" Text="O serviço que transforma o nome do site em endereço." />
+                            <ComboBox x:Name="DnsBox" SelectionChanged="DnsChanged" AutomationProperties.Name="Servidor DNS" />
+                            <Button x:Name="BenchButton" c:Ui.Icon="gauge" Content="Achar o mais rápido" Margin="0,10,0,0" HorizontalAlignment="Stretch" Click="BenchClick" ToolTip="Compara dez servidores a partir deste PC. Leva uns 20 segundos e não muda nada." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </c:Columns>
+            <!-- Comparação de DNS -->
+            <StackPanel x:Name="BenchBox" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource H2}" Text="DNS mais rápido a partir daqui" Margin="{DynamicResource SectionGap}" />
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <Border Background="{DynamicResource AccentSoft}" Padding="{DynamicResource RowPad}" CornerRadius="5,5,0,0">
+                            <c:Split Stack="True">
+                                <TextBlock x:Name="BenchText" Style="{StaticResource Body}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                                <Button x:Name="BenchUse" Style="{StaticResource Primary}" Click="BenchUseClick" Visibility="Collapsed" />
+                            </c:Split>
+                        </Border>
+                        <StackPanel x:Name="Bench" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource H2}" Text="Consertos" Margin="{DynamicResource SectionGap}" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <c:Row Icon="broom" Title="Limpar o cache de DNS" Description="Resolve site que não abre ou abre numa versão antiga.">
+                        <Button Content="Limpar" Click="FlushClick" />
+                    </c:Row>
+                    <c:Row x:Name="RenewRow" Icon="arrows-clockwise" Title="Pedir um IP novo ao roteador" Description="A conexão cai por alguns segundos.">
+                        <Button Content="Renovar" Click="RenewClick" />
+                    </c:Row>
+                    <c:Row x:Name="ResetRow" Icon="wrench" Title="Redefinir a rede do Windows" Description="Volta Winsock e TCP/IP ao estado de fábrica. Use quando nada mais resolver; precisa reiniciar." Last="True">
+                        <Button Content="Redefinir" Click="ResetClick" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+            <DockPanel Margin="{DynamicResource SectionGap}">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Height="28" c:Ui.Icon="arrows-clockwise" Content="Atualizar" Click="UsersClick" />
+                <TextBlock Style="{StaticResource H2}" Text="Usando a internet agora" />
+            </DockPanel>
+            <Border Style="{StaticResource Panel}"><StackPanel x:Name="Users" /></Border>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

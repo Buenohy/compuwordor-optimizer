@@ -1,0 +1,9 @@
+bin/
+obj/
+saida/
+instalador/baixados/
+.vs/
+*.user
+
+# A chave que assina as atualizações nunca vai para o GitHub.
+chave/

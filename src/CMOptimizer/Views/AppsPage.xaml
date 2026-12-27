@@ -1,0 +1,109 @@
+<v:PageBase x:Class="CMOptimizer.Views.AppsPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <Grid Margin="{DynamicResource PageSide}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <c:PageHeader x:Name="Head" Title="Aplicativos" Description="Desinstale programas e apps da Store, procure o que sobrou deles e escolha quem abre cada tipo de arquivo." Margin="{DynamicResource HeadPad}" />
+        <c:TabStrip x:Name="TabBar" Grid.Row="1" Items="Desinstalar|Vieram com o Windows|Aplicativos padrão" Margin="{DynamicResource InnerSide}" />
+
+        <Grid x:Name="UninstallTab" Grid.Row="2" Margin="{DynamicResource InnerPad}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+            <c:Split Margin="0,0,0,12" Stack="True" Below="8">
+                <c:Actions>
+                    <ComboBox x:Name="Source" MinWidth="{DynamicResource ComboWidth}" SelectionChanged="FilterChanged" AutomationProperties.Name="Origem">
+                        <ComboBoxItem Content="Todos" IsSelected="True" />
+                        <ComboBoxItem Content="Programas comuns" />
+                        <ComboBoxItem Content="Microsoft Store" />
+                    </ComboBox>
+                    <ComboBox x:Name="Order" MinWidth="{DynamicResource ComboWidth}" SelectionChanged="FilterChanged" AutomationProperties.Name="Ordem">
+                        <ComboBoxItem Content="Por nome" IsSelected="True" />
+                        <ComboBoxItem Content="Maiores primeiro" />
+                        <ComboBoxItem Content="Instalados há pouco" />
+                    </ComboBox>
+                    <TextBlock x:Name="CountText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="6,0,0,0" Visibility="{DynamicResource FullOnly}" />
+                </c:Actions>
+                <TextBox x:Name="Search" Width="{DynamicResource SearchWidth}" c:Ui.Icon="magnifying-glass" c:Ui.Placeholder="Procurar aplicativo" TextChanged="FilterChanged" />
+            </c:Split>
+            <Border Grid.Row="1" Style="{StaticResource Panel}">
+                <Grid>
+                    <ListView x:Name="List">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Height="60" Margin="{DynamicResource ListPad}" Background="Transparent">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{DynamicResource AppIcon}" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="{DynamicResource AppDate}" />
+                                        <ColumnDefinition Width="{DynamicResource AppSize}" />
+                                        <ColumnDefinition Width="{DynamicResource AppButton}" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:Icon Kind="{Binding Glyph}" Size="26" Foreground="{DynamicResource Text3}" HorizontalAlignment="Left" Visibility="{Binding NoIcon, Converter={StaticResource Show}}" />
+                                    <Image Source="{Binding Image}" Width="30" Height="30" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource Body}" Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Style="{StaticResource Faint}" Text="{Binding Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Visibility="{DynamicResource FullOnly}" />
+                                        <TextBlock Style="{StaticResource Faint}" Text="{Binding Short}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Visibility="{DynamicResource CompactOnly}" ToolTip="{Binding Detail}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Style="{StaticResource Muted}" Text="{Binding Date}" VerticalAlignment="Center" Visibility="{DynamicResource FullOnly}" />
+                                    <TextBlock Grid.Column="3" Style="{StaticResource Number}" Text="{Binding Size}" VerticalAlignment="Center" HorizontalAlignment="Right" Visibility="{DynamicResource FullOnly}" />
+                                    <Button Grid.Column="4" Content="{Binding ButtonText}" Height="32" HorizontalAlignment="Right" Click="RemoveClick" IsEnabled="{Binding Idle}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <c:EmptyState x:Name="Empty" Icon="squares-four" Title="Nenhum aplicativo encontrado" Description="Tente outro nome ou outra origem." Visibility="Collapsed" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="BundledTab" Grid.Row="2" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="{DynamicResource InnerPad}">
+                    <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,12" MaxWidth="760" HorizontalAlignment="Left"
+                               Text="Apps que o Windows e o fabricante instalaram sozinhos. Os que quase ninguém usa já vêm marcados. Saem só do seu usuário e voltam pela Microsoft Store quando você quiser." />
+                    <c:BlockProgress x:Name="BundledReading" Margin="0,4,0,16" Visibility="Collapsed" />
+                    <Border x:Name="BundledBox" Style="{StaticResource Panel}" Visibility="Collapsed"><StackPanel x:Name="Bundled" /></Border>
+                    <Border x:Name="BundledEmpty" Style="{StaticResource Panel}" Visibility="Collapsed">
+                        <c:EmptyState Icon="package" Title="Nenhum app desses neste PC" Description="O Windows daqui já está enxuto." />
+                    </Border>
+                    <StackPanel x:Name="RemovedBox" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource H2}" Text="Removidos por aqui" Margin="{DynamicResource SectionGap}" />
+                        <Border Style="{StaticResource Panel}"><StackPanel x:Name="Removed" /></Border>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <Border x:Name="BundledBar" Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="{DynamicResource SideBleed}" Padding="{DynamicResource BarPad}" Visibility="Collapsed">
+                <c:Split Stack="True">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="BundledText" Style="{StaticResource Body}" />
+                        <c:BlockProgress x:Name="BundledProgress" Margin="0,8,0,2" Visibility="Collapsed" />
+                    </StackPanel>
+                    <Button x:Name="BundledButton" Style="{StaticResource Danger}" Height="38" c:Ui.Icon="trash" Click="BundledClick" />
+                </c:Split>
+            </Border>
+        </Grid>
+
+        <ScrollViewer x:Name="DefaultsTab" Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False">
+            <StackPanel Margin="{DynamicResource InnerPad}">
+                <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,12"
+                           Text="O Windows só aceita trocar o programa padrão pela tela dele. Escolha o programa abaixo e a tela abre direto na página dele, onde dá para marcar tudo de uma vez." />
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="Defaults" /></Border>
+                <TextBlock Style="{StaticResource H2}" Text="Trocar para" Margin="{DynamicResource SectionGap}" />
+                <WrapPanel x:Name="Registered" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</v:PageBase>

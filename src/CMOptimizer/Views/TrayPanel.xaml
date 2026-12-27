@@ -1,0 +1,127 @@
+<Window x:Class="CMOptimizer.Views.TrayPanel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:CMOptimizer.Controls"
+        Title="CMOptimizer" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" SizeToContent="Height" Width="328" WindowStartupLocation="Manual"
+        Background="{DynamicResource Nav}" Foreground="{DynamicResource Text}" FontFamily="{StaticResource BodyFont}" FontSize="13.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        KeyboardNavigation.TabNavigation="Cycle">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <!-- Linha clicável do rodapé -->
+        <Style x:Key="PanelLink" TargetType="Button" BasedOn="{StaticResource Quiet}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="Often" TargetType="RadioButton" BasedOn="{StaticResource Choice}">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="GroupName" Value="limpeza" />
+        </Style>
+    </Window.Resources>
+    <Border x:Name="Frame" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1">
+        <StackPanel>
+            <DockPanel Margin="16,12,10,10">
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="30" Height="30" c:Ui.Icon="gear-six" AutomationProperties.Name="Configurações" Click="GoClick" CommandParameter="configuracoes" />
+                <StackPanel Orientation="Horizontal">
+                    <Control Template="{StaticResource LogoMark}" Width="20" Height="20" Focusable="False" VerticalAlignment="Center" />
+                    <TextBlock Text="CMOptimizer" Style="{StaticResource H1}" FontSize="16.5" Margin="9,0,0,1" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Partida em andamento -->
+            <Border x:Name="PlayBox" Background="{DynamicResource AccentSoft}" Padding="16,9" Margin="0,0,0,2" Visibility="Collapsed">
+                <DockPanel>
+                    <c:Icon DockPanel.Dock="Left" Kind="game-controller" Size="18" Foreground="{DynamicResource Accent}" />
+                    <Button x:Name="PlayStop" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Height="26" Margin="8,-3,-8,-3" Content="Encerrar" Click="PlayStopClick" ToolTip="Volta o plano de energia e os programas de fundo ao normal. O jogo continua aberto." />
+                    <TextBlock x:Name="PlayText" Style="{StaticResource Body}" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Border>
+
+            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1" Padding="16,12,16,15">
+                <StackPanel x:Name="Meters">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="MemoryNumber" DockPanel.Dock="Right" Style="{StaticResource Number}" FontSize="24" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Strong}" Text="Memória" />
+                                <TextBlock x:Name="MemoryDetail" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <c:BlockProgress x:Name="MemoryBar" Value="0" Margin="0,7,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,14,0,0">
+                        <DockPanel>
+                            <TextBlock x:Name="CpuNumber" DockPanel.Dock="Right" Style="{StaticResource Number}" FontSize="24" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Strong}" Text="Processador" />
+                                <TextBlock x:Name="CpuDetail" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <c:BlockProgress x:Name="CpuBar" Value="0" Margin="0,7,0,0" />
+                    </StackPanel>
+                    <StackPanel x:Name="GpuBox" Margin="0,14,0,0" Visibility="Collapsed">
+                        <DockPanel>
+                            <TextBlock x:Name="GpuNumber" DockPanel.Dock="Right" Style="{StaticResource Number}" FontSize="24" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Strong}" Text="Placa de vídeo" />
+                                <TextBlock x:Name="GpuDetail" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <c:BlockProgress x:Name="GpuBar" Value="0" Margin="0,7,0,0" />
+                    </StackPanel>
+
+                    <Button x:Name="FreeButton" Style="{StaticResource Primary}" Height="38" HorizontalAlignment="Stretch" Margin="0,16,0,0" c:Ui.Icon="memory" Content="Reduzir memória" Click="FreeClick"
+                            ToolTip="Devolve ao Windows a memória parada dos programas em segundo plano. Não fecha nada." />
+                    <DockPanel Margin="0,14,0,7">
+                        <TextBlock x:Name="NextText" DockPanel.Dock="Right" Style="{StaticResource Faint}" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource Body}" FontSize="13" Text="Reduzir sozinho" ToolTip="De tempos em tempos, mesmo que a memória não esteja cheia" />
+                    </DockPanel>
+                    <UniformGrid x:Name="Every" Columns="4" Margin="-3,0">
+                        <RadioButton Style="{StaticResource Often}" Content="Nunca" CommandParameter="0" Margin="3,0" Checked="EveryChecked" AutomationProperties.Name="Reduzir sozinho: nunca" />
+                        <RadioButton Style="{StaticResource Often}" Content="15 min" CommandParameter="15" Margin="3,0" Checked="EveryChecked" AutomationProperties.Name="Reduzir sozinho a cada 15 minutos" />
+                        <RadioButton Style="{StaticResource Often}" Content="30 min" CommandParameter="30" Margin="3,0" Checked="EveryChecked" AutomationProperties.Name="Reduzir sozinho a cada 30 minutos" />
+                        <RadioButton Style="{StaticResource Often}" Content="1 hora" CommandParameter="60" Margin="3,0" Checked="EveryChecked" AutomationProperties.Name="Reduzir sozinho a cada hora" />
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Margin="16,6,16,6">
+                <DockPanel Height="36" ToolTip="Age quando a memória, os temporários, o disco ou o processador passam do limite">
+                    <c:Icon DockPanel.Dock="Left" Kind="gauge" Size="19" Foreground="{DynamicResource Text2}" Margin="0,0,11,0" />
+                    <CheckBox x:Name="CareSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="CareClick" AutomationProperties.Name="Otimização automática" />
+                    <TextBlock Style="{StaticResource Body}" Text="Otimização automática" VerticalAlignment="Center" />
+                </DockPanel>
+                <DockPanel Height="36" ToolTip="Prepara o PC quando um jogo abre e desfaz quando ele fecha">
+                    <c:Icon DockPanel.Dock="Left" Kind="game-controller" Size="19" Foreground="{DynamicResource Text2}" Margin="0,0,11,0" />
+                    <CheckBox x:Name="GameSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="GameClick" AutomationProperties.Name="Modo Jogo" />
+                    <TextBlock Style="{StaticResource Body}" Text="Modo Jogo" VerticalAlignment="Center" />
+                </DockPanel>
+                <DockPanel Height="36">
+                    <c:Icon DockPanel.Dock="Left" Kind="sidebar-simple" Size="19" Foreground="{DynamicResource Text2}" Margin="0,0,11,0" />
+                    <CheckBox x:Name="BarSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="BarClick" AutomationProperties.Name="Barra na área de trabalho" />
+                    <TextBlock Style="{StaticResource Body}" Text="Barra na área de trabalho" VerticalAlignment="Center" />
+                </DockPanel>
+            </StackPanel>
+
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="8,6,8,8">
+                <StackPanel>
+                    <Button x:Name="OpenButton" Style="{StaticResource PanelLink}" c:Ui.Icon="app-window" Content="Abrir o CMOptimizer" FontWeight="SemiBold" Click="GoClick" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource PanelLink}" c:Ui.Icon="lifebuoy" Content="Pedir suporte" CommandParameter="suporte" Click="GoClick" />
+                        <Button Grid.Column="1" Style="{StaticResource PanelLink}" c:Ui.Icon="power" Content="Sair" Padding="12,0" Click="QuitClick" ToolTip="Encerra o CMOptimizer, com a otimização automática e o Modo Jogo" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

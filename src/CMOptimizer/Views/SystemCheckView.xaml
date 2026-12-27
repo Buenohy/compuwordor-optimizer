@@ -1,0 +1,38 @@
+<UserControl x:Class="CMOptimizer.Views.SystemCheckView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource InnerPad}">
+            <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+                <StackPanel>
+                    <c:Split Gap="20" Below="12">
+                        <DockPanel VerticalAlignment="Center">
+                            <c:Icon x:Name="VerdictIcon" DockPanel.Dock="Left" Size="26" Margin="{DynamicResource RowIconGap}" Kind="question.fill" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource H2}" Text="O Windows precisa de reparo?" TextWrapping="Wrap" />
+                                <TextBlock x:Name="VerdictText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <c:Actions VerticalAlignment="Center">
+                            <Button x:Name="AllButton" Content="Verificar tudo" Click="AllClick" />
+                            <Button x:Name="RepairButton" Style="{StaticResource Primary}" c:Ui.Icon="wrench" Content="Ir para o reparo" Click="RepairClick" Visibility="Collapsed" />
+                            <Button x:Name="StopButton" Content="Parar" Click="StopClick" Visibility="Collapsed" />
+                        </c:Actions>
+                    </c:Split>
+                    <c:BlockProgress x:Name="Busy" Margin="0,16,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Panel}" Margin="0,16,0,0"><StackPanel x:Name="Rows" /></Border>
+
+            <StackPanel x:Name="OutputBox" Margin="0,22,0,0" Visibility="Collapsed">
+                <DockPanel Margin="0,0,0,10">
+                    <Button x:Name="CopyButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" c:Ui.Icon="copy" Content="Copiar" Click="CopyClick" />
+                    <TextBlock x:Name="OutputTitle" Style="{StaticResource H2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <TextBox x:Name="Output" Style="{StaticResource Console}" MaxHeight="280" MinHeight="90" AutomationProperties.Name="Saída do comando" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

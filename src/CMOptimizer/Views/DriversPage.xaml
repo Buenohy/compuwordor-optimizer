@@ -1,0 +1,125 @@
+<v:PageBase x:Class="CMOptimizer.Views.DriversPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <UserControl.Resources>
+        <!-- Cor da situação de cada driver -->
+        <Style x:Key="ToneIcon" TargetType="c:Icon">
+            <Setter Property="Foreground" Value="{DynamicResource Text3}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tone}" Value="Ok"><Setter Property="Foreground" Value="{DynamicResource OkFill}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="Attention"><Setter Property="Foreground" Value="{DynamicResource AttentionFill}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="Critical"><Setter Property="Foreground" Value="{DynamicResource CriticalFill}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ToneText" TargetType="TextBlock" BasedOn="{StaticResource Faint}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Troubled}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Attention}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="{DynamicResource PageFull}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <c:PageHeader x:Name="Head" Title="Drivers" Description="Compara cada driver com os da Microsoft na internet, atualiza e remove.">
+            <c:Actions Visibility="{DynamicResource FullOnly}">
+                <Button x:Name="ManagerButton" c:Ui.Icon="arrow-square-out" Content="Gerenciador de Dispositivos" Click="ManagerClick" />
+            </c:Actions>
+        </c:PageHeader>
+
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+            <StackPanel>
+                <c:Split Gap="20" Below="12">
+                    <DockPanel VerticalAlignment="Center">
+                        <c:Icon x:Name="HeadIcon" DockPanel.Dock="Left" Size="26" Margin="{DynamicResource RowIconGap}" Kind="plug" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="HeadTitle" Style="{StaticResource H2}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="HeadText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <c:Actions VerticalAlignment="Center">
+                        <Button x:Name="AllButton" Content="Atualizar todos" Click="AllClick" Visibility="Collapsed" />
+                        <Button x:Name="SearchButton" Style="{StaticResource Primary}" c:Ui.Icon="arrows-clockwise" Content="Comparar agora" Click="SearchClick" />
+                        <Button x:Name="StopButton" Content="Parar" Click="StopClick" Visibility="Collapsed" />
+                    </c:Actions>
+                </c:Split>
+                <c:BlockProgress x:Name="Busy" Margin="0,16,0,0" Visibility="Collapsed" />
+                <c:BlockGrid x:Name="Blocks" Margin="0,16,0,0" Visibility="Collapsed" />
+                <WrapPanel x:Name="Legend" Margin="0,12,0,0" Visibility="{DynamicResource FullOnly}" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource Panel}" Margin="0,14,0,0" CornerRadius="6,6,0,0" BorderThickness="1,1,1,0" Padding="{DynamicResource ListPad}" Height="34" Visibility="{DynamicResource FullOnly}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="{DynamicResource DrvNow}" />
+                    <ColumnDefinition Width="{DynamicResource DrvNew}" />
+                    <ColumnDefinition Width="{DynamicResource DrvButton}" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Muted}" Text="Dispositivo" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Muted}" Text="Instalado" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Muted}" Text="Mais novo" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+        <Border x:Name="ListBox" Grid.Row="3" Style="{StaticResource Panel}" CornerRadius="0,0,6,6">
+            <Grid>
+                <ListView x:Name="List">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid MinHeight="58" Margin="{DynamicResource ListPad}" Background="Transparent">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{DynamicResource DrvIcon}" />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="{DynamicResource DrvNow}" />
+                                    <ColumnDefinition Width="{DynamicResource DrvNew}" />
+                                    <ColumnDefinition Width="{DynamicResource DrvButton}" />
+                                </Grid.ColumnDefinitions>
+                                <c:Icon Kind="{Binding KindIcon}" Size="21" Foreground="{DynamicResource Text2}" HorizontalAlignment="Left" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8,10,8">
+                                    <TextBlock Style="{StaticResource Body}" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Tip}" />
+                                    <TextBlock Style="{StaticResource Faint}" Text="{Binding Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Visibility="{DynamicResource FullOnly}" />
+                                    <TextBlock Style="{StaticResource ToneText}" Text="{Binding Trouble}" TextWrapping="Wrap" Visibility="{Binding Troubled, Converter={StaticResource Show}}" />
+                                    <StackPanel Visibility="{DynamicResource CompactOnly}">
+                                        <TextBlock Style="{StaticResource Faint}" Text="{Binding NowLine}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Visibility="{Binding HasNow, Converter={StaticResource Show}}" />
+                                        <DockPanel Margin="0,1,0,0">
+                                            <c:Icon DockPanel.Dock="Left" Style="{StaticResource ToneIcon}" Size="14" Margin="0,0,6,0" Kind="{Binding Glyph}" />
+                                            <TextBlock Style="{StaticResource Faint}" Text="{Binding NewLine}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Visibility="{DynamicResource FullOnly}">
+                                    <TextBlock Style="{StaticResource Number}" FontSize="14" Text="{Binding Now}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Now}" />
+                                    <TextBlock Style="{StaticResource Faint}" Text="{Binding NowDate}" Visibility="{Binding HasNowDate, Converter={StaticResource Show}}" />
+                                </StackPanel>
+                                <DockPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="{DynamicResource FullOnly}">
+                                    <c:Icon DockPanel.Dock="Left" Style="{StaticResource ToneIcon}" Size="18" Margin="0,0,10,0" Kind="{Binding Glyph}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource Body}" Text="{Binding New}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding New}" />
+                                        <TextBlock Style="{StaticResource Faint}" Text="{Binding NewDate}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Visibility="{Binding HasNewDate, Converter={StaticResource Show}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button Height="30" Content="Atualizar" Click="UpdateClick" IsEnabled="{Binding Free}" Margin="0,0,6,0" Visibility="{Binding CanUpdateHere, Converter={StaticResource Show}}" />
+                                    <Button Height="30" Content="Devolver" Click="RestoreClick" IsEnabled="{Binding Free}" Margin="0,0,6,0" Visibility="{Binding CanRestoreHere, Converter={StaticResource Show}}" />
+                                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" c:Ui.Icon="trash" AutomationProperties.Name="Remover driver" Click="RemoveClick" IsEnabled="{Binding Free}" Visibility="{Binding CanRemoveHere, Converter={StaticResource Show}}" />
+                                    <Button Style="{StaticResource IconButton}" Width="32" Height="32" c:Ui.Icon="arrow-counter-clockwise" AutomationProperties.Name="Devolver este driver" Foreground="{DynamicResource Accent}" Click="RestoreClick" IsEnabled="{Binding Free}" Visibility="{Binding CanRestoreIcon, Converter={StaticResource Show}}" />
+                                    <Button Style="{StaticResource IconButton}" Width="32" Height="32" c:Ui.Icon="download-simple" AutomationProperties.Name="Atualizar este driver" Foreground="{DynamicResource Accent}" Click="UpdateClick" IsEnabled="{Binding Free}" Visibility="{Binding CanUpdateIcon, Converter={StaticResource Show}}" />
+                                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,-6,0" c:Ui.Icon="dots-three" AutomationProperties.Name="Mais opções" Click="MoreClick" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <c:EmptyState x:Name="Empty" Icon="plug" Title="Lendo os drivers deste PC" Description="" Visibility="Collapsed" />
+            </Grid>
+        </Border>
+        <TextBlock x:Name="Foot" Grid.Row="4" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{DynamicResource FullOnly}" />
+    </Grid>
+</v:PageBase>

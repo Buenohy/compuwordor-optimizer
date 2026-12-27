@@ -1,0 +1,30 @@
+<v:PageBase x:Class="CMOptimizer.Views.TunerPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader x:Name="Head" Title="Ajustes por app" Description="O cache e as opções que pesam em cada programa: abrir com o Windows, rodar em segundo plano, usar a placa de vídeo." />
+
+            <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}" Margin="0,0,0,12">
+                <c:Split Stack="True">
+                    <DockPanel>
+                        <TextBlock x:Name="CacheNumber" DockPanel.Dock="Left" Style="{StaticResource Number}" FontSize="34" Margin="0,-5,18,-3" VerticalAlignment="Center" Text="..." />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Strong}" Text="Cache dos apps" />
+                            <TextBlock x:Name="CacheText" Style="{StaticResource Muted}" Text="Medindo..." />
+                        </StackPanel>
+                    </DockPanel>
+                    <Button x:Name="CleanButton" Style="{StaticResource Primary}" c:Ui.Icon="broom" Content="Limpar tudo" VerticalAlignment="Center" Click="CleanClick" IsEnabled="False" />
+                </c:Split>
+            </Border>
+
+            <c:BlockProgress x:Name="Reading" Margin="0,4,0,16" />
+            <StackPanel x:Name="Apps" />
+            <Border x:Name="EmptyBox" Style="{StaticResource Panel}" Visibility="Collapsed">
+                <c:EmptyState Icon="faders" Title="Nenhum dos programas conhecidos está neste PC" Description="O app conhece Chrome, Edge, Firefox, Opera, Discord, Steam, Epic, EA, Ubisoft, Battle.net, Spotify, WhatsApp, Teams, Slack, OBS e OneDrive." />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

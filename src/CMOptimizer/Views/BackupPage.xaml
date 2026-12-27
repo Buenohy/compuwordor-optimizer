@@ -1,0 +1,44 @@
+<v:PageBase x:Class="CMOptimizer.Views.BackupPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader x:Name="Head" Title="Backups" Description="Pontos para o Windows voltar no tempo e o que o CMOptimizer guardou antes de mudar cada coisa.">
+                <Button x:Name="CreateButton" Style="{StaticResource Primary}" c:Ui.Icon="floppy-disk" Content="Criar ponto agora" Click="CreateClick" />
+            </c:PageHeader>
+
+            <Border x:Name="OffBox" Style="{StaticResource Panel}" Background="{DynamicResource AttentionSoft}" BorderThickness="0" Padding="{DynamicResource RowPad}" Margin="0,0,0,12" Visibility="Collapsed">
+                <c:Split Stack="True">
+                    <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center" Text="A Proteção do Sistema está desligada: o Windows não cria nem guarda pontos de restauração neste PC." />
+                    <Button x:Name="OnButton" Content="Ligar proteção" Click="TurnOnClick" />
+                </c:Split>
+            </Border>
+            <c:BlockProgress x:Name="Working" Margin="0,0,0,12" Visibility="Collapsed" />
+
+            <TextBlock x:Name="PointsTitle" Style="{StaticResource H2}" Text="Pontos de restauração" Margin="0,0,0,8" />
+            <Border Style="{StaticResource Panel}">
+                <Grid>
+                    <StackPanel x:Name="Points" />
+                    <c:EmptyState x:Name="NoPoints" Icon="clock-counter-clockwise" Title="Nenhum ponto ainda" Description="Um ponto guarda os arquivos do Windows, os programas e os drivers. Se algo der errado, o PC volta para como estava. Seus documentos não mudam." Visibility="Collapsed" />
+                </Grid>
+            </Border>
+
+            <TextBlock Style="{StaticResource H2}" Text="O que o CMOptimizer guardou" Margin="{DynamicResource SectionGap}" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <c:Row x:Name="ChangesRow" Icon="clock-counter-clockwise" Title="Mudanças no Windows">
+                        <Button Content="Ver e desfazer" Click="ChangesClick" />
+                    </c:Row>
+                    <c:Row x:Name="DriversRow" Icon="plug" Title="Drivers removidos">
+                        <Button Content="Ver drivers" Click="DriversClick" />
+                    </c:Row>
+                    <c:Row Icon="export" Title="Exportar o registro" Description="Um texto com cada mudança, o valor de antes e o de depois, a otimização automática e as partidas. Serve para guardar ou mandar para o suporte." Last="True">
+                        <Button x:Name="ExportButton" Content="Salvar na Área de Trabalho" Click="ExportClick" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

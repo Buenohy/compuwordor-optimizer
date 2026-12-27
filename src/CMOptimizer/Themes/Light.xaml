@@ -1,0 +1,40 @@
+<!-- Cores do tema claro. As bases vêm do logo da Compuword: azul-marinho #07111F, branco e ciano #59C9DC. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="po">
+    <Color x:Key="NavColor">#E4ECF4</Color>
+    <SolidColorBrush x:Key="Nav" Color="#E4ECF4" po:Freeze="True" />
+    <SolidColorBrush x:Key="Window" Color="#F2F6FA" po:Freeze="True" />
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="Raised" Color="#E6EEF5" po:Freeze="True" />
+    <SolidColorBrush x:Key="RaisedHover" Color="#D9E4EE" po:Freeze="True" />
+    <SolidColorBrush x:Key="RowHover" Color="#F5F9FC" po:Freeze="True" />
+    <SolidColorBrush x:Key="Line" Color="#DBE5EE" po:Freeze="True" />
+    <SolidColorBrush x:Key="LineStrong" Color="#AFC1D2" po:Freeze="True" />
+    <SolidColorBrush x:Key="Text" Color="#0A1828" po:Freeze="True" />
+    <SolidColorBrush x:Key="Text2" Color="#42586D" po:Freeze="True" />
+    <SolidColorBrush x:Key="Text3" Color="#5B7188" po:Freeze="True" />
+    <SolidColorBrush x:Key="Accent" Color="#0A7A90" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentHover" Color="#08687B" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentPressed" Color="#065766" po:Freeze="True" />
+    <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#CFEAF0" po:Freeze="True" />
+    <SolidColorBrush x:Key="Ok" Color="#14845A" po:Freeze="True" />
+    <SolidColorBrush x:Key="Info" Color="#3466C4" po:Freeze="True" />
+    <SolidColorBrush x:Key="Attention" Color="#A35F00" po:Freeze="True" />
+    <SolidColorBrush x:Key="Critical" Color="#BF3A2C" po:Freeze="True" />
+    <SolidColorBrush x:Key="CriticalSoft" Color="#FBE3DF" po:Freeze="True" />
+    <SolidColorBrush x:Key="AttentionSoft" Color="#FCEFD8" po:Freeze="True" />
+    <SolidColorBrush x:Key="Block1" Color="#1C9DB6" po:Freeze="True" />
+    <SolidColorBrush x:Key="Block2" Color="#3D6FD0" po:Freeze="True" />
+    <SolidColorBrush x:Key="Block3" Color="#7461CE" po:Freeze="True" />
+    <SolidColorBrush x:Key="Block4" Color="#DB9224" po:Freeze="True" />
+    <SolidColorBrush x:Key="Block5" Color="#8FA3B6" po:Freeze="True" />
+    <SolidColorBrush x:Key="BlockEmpty" Color="#C3D1DE" po:Freeze="True" />
+    <!-- Bloco apagado nos gráficos: quase some no painel -->
+    <SolidColorBrush x:Key="BlockOff" Color="#EDF3F8" po:Freeze="True" />
+    <SolidColorBrush x:Key="Scrim" Color="#73101C28" po:Freeze="True" />
+    <SolidColorBrush x:Key="OkFill" Color="#27A273" po:Freeze="True" />
+    <SolidColorBrush x:Key="InfoFill" Color="#5B8DE3" po:Freeze="True" />
+    <SolidColorBrush x:Key="AttentionFill" Color="#E09A2B" po:Freeze="True" />
+    <SolidColorBrush x:Key="CriticalFill" Color="#DB5A4A" po:Freeze="True" />
+</ResourceDictionary>

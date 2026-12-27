@@ -1,0 +1,100 @@
+<v:PageBase x:Class="CMOptimizer.Views.ProcessesPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <UserControl.Resources>
+        <Style x:Key="VerdictIcon" TargetType="c:Icon">
+            <Setter Property="Foreground" Value="{DynamicResource Text3}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding VerdictTone}" Value="Ok"><Setter Property="Foreground" Value="{DynamicResource OkFill}" /></DataTrigger>
+                <DataTrigger Binding="{Binding VerdictTone}" Value="Info"><Setter Property="Foreground" Value="{DynamicResource InfoFill}" /></DataTrigger>
+                <DataTrigger Binding="{Binding VerdictTone}" Value="Attention"><Setter Property="Foreground" Value="{DynamicResource AttentionFill}" /></DataTrigger>
+                <DataTrigger Binding="{Binding VerdictTone}" Value="Critical"><Setter Property="Foreground" Value="{DynamicResource CriticalFill}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="{DynamicResource PageFull}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <c:PageHeader x:Name="Header" Title="Processos" Description="Tudo que está rodando agora, somado por programa.">
+            <c:Actions>
+                <Button x:Name="ScanButton" c:Ui.Icon="scan" Content="Conferir no VirusTotal" Click="ScanClick" ToolTip="Procura processos estranhos pela assinatura, pela pasta e pelo hash" />
+                <Button x:Name="EndButton" Style="{StaticResource Primary}" Content="Encerrar selecionados" Click="EndSelectedClick" IsEnabled="False" />
+            </c:Actions>
+        </c:PageHeader>
+        <c:Split Grid.Row="1" Margin="0,0,0,10" Stack="True" Below="8">
+            <c:TabStrip x:Name="TabBar" Items="Aplicativos|Segundo plano|Windows" />
+            <TextBox x:Name="Search" Width="{DynamicResource SearchWidth}" c:Ui.Icon="magnifying-glass" c:Ui.Placeholder="Procurar programa" TextChanged="SearchChanged" />
+        </c:Split>
+        <!-- Cabeçalho das colunas, também serve para ordenar -->
+        <Border Grid.Row="2" Style="{StaticResource Panel}" CornerRadius="6,6,0,0" BorderThickness="1,1,1,0" Padding="{DynamicResource ListPad}" Height="36">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="{DynamicResource ProcVt}" />
+                    <ColumnDefinition Width="{DynamicResource ProcCpuHead}" />
+                    <ColumnDefinition Width="{DynamicResource ProcMemory}" />
+                    <ColumnDefinition Width="{DynamicResource ProcMore}" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="ByName" Style="{StaticResource Quiet}" Height="26" Content="Programa" Click="SortClick" Margin="-10,0,0,0" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Muted}" Text="Conferência" VerticalAlignment="Center" Visibility="{DynamicResource FullOnly}" />
+                <Button x:Name="ByCpu" Grid.Column="2" Style="{StaticResource Quiet}" Height="26" Content="CPU" HorizontalAlignment="Right" Click="SortClick" Margin="0,0,-10,0" />
+                <Button x:Name="ByMemory" Grid.Column="3" Style="{StaticResource Quiet}" Height="26" Content="Memória" HorizontalAlignment="Right" Click="SortClick" Margin="0,0,-10,0" />
+            </Grid>
+        </Border>
+        <Border Grid.Row="3" Style="{StaticResource Panel}" CornerRadius="0,0,6,6">
+            <Grid>
+                <ListView x:Name="List" KeyDown="ListKeyDown">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Height="52" Margin="{DynamicResource ListPad}" Background="Transparent">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{DynamicResource ProcCheck}" />
+                                    <ColumnDefinition Width="{DynamicResource ProcIcon}" />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="{DynamicResource ProcVt}" />
+                                    <ColumnDefinition Width="{DynamicResource ProcCpu}" />
+                                    <ColumnDefinition Width="{DynamicResource ProcMemory}" />
+                                    <ColumnDefinition Width="{DynamicResource ProcMore}" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding Selected}" IsEnabled="{Binding CanEnd}" AutomationProperties.Name="{Binding Title}" />
+                                <c:Icon Grid.Column="1" Kind="app-window" Size="22" Foreground="{DynamicResource Text3}" HorizontalAlignment="Left" Visibility="{Binding NoIcon, Converter={StaticResource Show}}" />
+                                <Image Grid.Column="1" Source="{Binding Image}" Width="24" Height="24" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Body}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"><Run Text="{Binding Title, Mode=OneWay}" /><Run Text="{Binding CountText, Mode=OneWay}" Foreground="{DynamicResource Text3}" /></TextBlock>
+                                    <TextBlock Style="{StaticResource Faint}" Text="{Binding Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                    <DockPanel Visibility="{Binding Flagged, Converter={StaticResource Show}}">
+                                        <c:Icon DockPanel.Dock="Left" Style="{StaticResource VerdictIcon}" Size="14" Margin="0,0,6,0" Kind="{Binding VerdictIcon}" />
+                                        <TextBlock Style="{StaticResource Faint}" Text="{Binding Verdict}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </StackPanel>
+                                <DockPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="{DynamicResource FullOnly}" ToolTip="{Binding VerdictTip}">
+                                    <c:Icon DockPanel.Dock="Left" Style="{StaticResource VerdictIcon}" Size="16" Margin="0,0,8,0" Kind="{Binding VerdictIcon}" Visibility="{Binding HasVerdict, Converter={StaticResource Show}}" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Verdict}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Grid.Column="4" Style="{StaticResource Number}" Text="{Binding Cpu}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="5" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Number}" Text="{Binding Memory}" HorizontalAlignment="Right" />
+                                    <TextBlock Style="{StaticResource Faint}" Text="{Binding CpuText}" HorizontalAlignment="Right" Visibility="{DynamicResource CompactOnly}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Visibility="{DynamicResource FullOnly}">
+                                        <Button Style="{StaticResource Quiet}" Height="30" Content="Encerrar" Click="EndClick" Visibility="{Binding CanEnd, Converter={StaticResource Show}}" />
+                                        <c:Icon Kind="lock" Size="16" Foreground="{DynamicResource Text3}" Margin="0,0,10,0" Visibility="{Binding Protected, Converter={StaticResource Show}}" />
+                                    </StackPanel>
+                                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,-6,0" c:Ui.Icon="dots-three" AutomationProperties.Name="Mais opções" Click="MoreClick" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <c:EmptyState x:Name="Empty" Icon="magnifying-glass" Title="Nada por aqui" Description="Nenhum programa combina com a busca nesta aba." Visibility="Collapsed" />
+            </Grid>
+        </Border>
+    </Grid>
+</v:PageBase>

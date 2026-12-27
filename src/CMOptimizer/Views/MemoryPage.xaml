@@ -1,0 +1,67 @@
+<v:PageBase x:Class="CMOptimizer.Views.MemoryPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader x:Name="Head" Title="Memória" Description="Quanto está em uso, quem usa mais e o botão para devolver o que está parado.">
+                <Button x:Name="FreeButton" Style="{StaticResource Primary}" c:Ui.Icon="memory" Content="Reduzir memória" Click="FreeClick" ToolTip="Devolve ao Windows a memória parada dos programas em segundo plano. Não fecha nada." />
+            </c:PageHeader>
+
+            <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,14">
+                        <TextBlock x:Name="UsedNumber" DockPanel.Dock="Left" Style="{StaticResource Number}" FontSize="40" Margin="0,-6,16,-4" VerticalAlignment="Center" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="UsedText" Style="{StaticResource Strong}" />
+                            <TextBlock x:Name="FreeText" Style="{StaticResource Muted}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <c:BlockMap x:Name="Map" Rows="5" />
+                    <WrapPanel x:Name="Legend" Margin="0,12,0,0" />
+                </StackPanel>
+            </Border>
+
+            <c:Columns First=".5" Margin="0,16,0,0">
+                <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="PeakText" DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource H2}" Text="Último minuto" />
+                        </DockPanel>
+                        <c:BlockWave x:Name="Wave" Rows="15" Margin="0,12,0,0" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Faint}" Text="Agora" />
+                            <TextBlock x:Name="WaveFrom" Style="{StaticResource Faint}" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <c:Row Icon="timer" Title="Reduzir de tempos em tempos" Description="Mesmo que a memória não esteja cheia. Com muita memória livre, não faz diferença.">
+                            <ComboBox x:Name="EveryBox" MinWidth="120" SelectionChanged="EveryChanged" AutomationProperties.Name="Reduzir de tempos em tempos">
+                                <ComboBoxItem Content="Nunca" />
+                                <ComboBoxItem Content="15 minutos" />
+                                <ComboBoxItem Content="30 minutos" />
+                                <ComboBoxItem Content="1 hora" />
+                            </ComboBox>
+                        </c:Row>
+                        <c:Row x:Name="LimitRow" Icon="gauge" Title="Reduzir quando encher">
+                            <Button Content="Ajustar" Click="CareClick" />
+                        </c:Row>
+                        <c:Row x:Name="StandbyRow" Icon="stack" Title="Esvaziar também o cache do Windows" Description="Só ajuda se um jogo engasga por falta de memória livre." Last="True">
+                            <CheckBox x:Name="Standby" Style="{StaticResource Switch}" Click="StandbyClick" AutomationProperties.Name="Esvaziar também o cache do Windows" />
+                        </c:Row>
+                    </StackPanel>
+                </Border>
+            </c:Columns>
+
+            <DockPanel Margin="{DynamicResource SectionGap}">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Height="28" Margin="0,-4,-10,-4" Content="Ver todos os processos" Click="ProcessesClick" />
+                <TextBlock Style="{StaticResource H2}" Text="Quem usa mais" />
+            </DockPanel>
+            <Border Style="{StaticResource Panel}"><StackPanel x:Name="Top" /></Border>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 já vem no Windows 10 (1903+) e no Windows 11: o .exe roda sem instalar nada. -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>CMOptimizer</RootNamespace>
+    <AssemblyName>CMOptimizer</AssemblyName>
+    <ApplicationIcon>Assets\cmoptimizer.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- O normal é o x64. Com -p:Arq=x32 sai o programa para Windows de 32 bits. -->
+    <Arq Condition="'$(Arq)' == ''">x64</Arq>
+    <PlatformTarget>x64</PlatformTarget>
+    <PlatformTarget Condition="'$(Arq)' == 'x32'">x86</PlatformTarget>
+    <LeitorDeSensores>win-$(PlatformTarget)</LeitorDeSensores>
+    <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=CMOptimizer</PathMap>
+    <!-- Sem .config ao lado: o programa é um arquivo só. -->
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <Version>2.0.0</Version>
+    <Product>CMOptimizer</Product>
+    <AssemblyTitle>CMOptimizer</AssemblyTitle>
+    <Description>Otimização, limpeza e ajustes do Windows</Description>
+    <Company>Compuword</Company>
+    <Copyright>© 2026 Compuword</Copyright>
+    <NoWarn>$(NoWarn);NU1701;CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Management" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Leitura das temperaturas do processador e da memória (MPL 2.0). Só entra na compilação: as DLLs vão dentro do .exe. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" ExcludeAssets="runtime" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="RAMSPDToolkit-NDD" Version="1.4.2" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="BlackSharp.Core" Version="1.0.7" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="System.Memory" Version="4.6.3" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="System.Buffers" Version="4.6.1" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="System.Numerics.Vectors" Version="4.6.1" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(PkgLibreHardwareMonitorLib)\runtimes\$(LeitorDeSensores)\lib\net472\LibreHardwareMonitorLib.dll" LogicalName="sensores/LibreHardwareMonitorLib.dll" Visible="false" />
+    <EmbeddedResource Include="$(PkgRAMSPDToolkit-NDD)\lib\net472\RAMSPDToolkit-NDD.dll" LogicalName="sensores/RAMSPDToolkit-NDD.dll" Visible="false" />
+    <EmbeddedResource Include="$(PkgBlackSharp_Core)\lib\net472\BlackSharp.Core.dll" LogicalName="sensores/BlackSharp.Core.dll" Visible="false" />
+    <EmbeddedResource Include="$(PkgSystem_Memory)\lib\net462\System.Memory.dll" LogicalName="sensores/System.Memory.dll" Visible="false" />
+    <EmbeddedResource Include="$(PkgSystem_Buffers)\lib\net462\System.Buffers.dll" LogicalName="sensores/System.Buffers.dll" Visible="false" />
+    <EmbeddedResource Include="$(PkgSystem_Numerics_Vectors)\lib\net462\System.Numerics.Vectors.dll" LogicalName="sensores/System.Numerics.Vectors.dll" Visible="false" />
+    <EmbeddedResource Include="$(PkgSystem_Runtime_CompilerServices_Unsafe)\lib\net462\System.Runtime.CompilerServices.Unsafe.dll" LogicalName="sensores/System.Runtime.CompilerServices.Unsafe.dll" Visible="false" />
+  </ItemGroup>
+
+  <!-- dotnet build -p:Previa=true: versão que fotografa as telas com dados de exemplo -->
+  <PropertyGroup Condition="'$(Previa)' == 'true'">
+    <DefineConstants>$(DefineConstants);PREVIA</DefineConstants>
+    <Variante>Previa</Variante>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Previa)' == 'true'">
+    <Compile Include="..\..\tests\Previa\*.cs" />
+  </ItemGroup>
+
+  <!-- Cada variante compila numa pasta só dela, para uma não aproveitar os restos da outra. -->
+  <PropertyGroup>
+    <Variante Condition="'$(Arq)' == 'x32'">$(Variante)x32</Variante>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variante)' != ''">
+    <OutputPath>bin\$(Variante)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Variante)\</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <!-- dotnet build -p:Entrega=<pasta>: deixa lá o programa com o nome com que é publicado. -->
+  <Target Name="Entregar" AfterTargets="Build" Condition="'$(Entrega)' != ''">
+    <Copy SourceFiles="@(IntermediateAssembly->'%(FullPath)')" DestinationFiles="$(Entrega)/CMOptimizer-$(Version)-$(Arq)-Portable.exe" />
+  </Target>
+
+  <ItemGroup>
+    <Resource Include="Assets\cmoptimizer.ico" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\Sons\*.wav" />
+    <InternalsVisibleTo Include="CMOptimizer.Tests" />
+  </ItemGroup>
+
+</Project>

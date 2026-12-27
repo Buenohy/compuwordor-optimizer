@@ -1,0 +1,116 @@
+<v:PageBase x:Class="CMOptimizer.Views.SettingsPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader Title="Configurações" Description="Como o CMOptimizer se comporta neste PC." />
+
+            <TextBlock Style="{StaticResource H2}" Text="Otimização" Margin="0,0,0,8" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <c:Row x:Name="CareRow" Icon="gauge" Title="Otimização automática">
+                        <Button Content="Ajustar" Click="CareClick" />
+                    </c:Row>
+                    <c:Row Icon="broom" Title="Apagar temporários no botão Otimizar" Description="O botão Otimizar agora também limpa os arquivos temporários.">
+                        <CheckBox x:Name="BoostTemp" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Apagar temporários junto" />
+                    </c:Row>
+                    <c:Row x:Name="StandbyRow" Icon="memory" Title="Esvaziar o cache de memória do Windows" Description="Só ajuda se um jogo engasga por falta de memória livre. O Windows refaz esse cache sozinho." Last="True">
+                        <CheckBox x:Name="Standby" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Esvaziar o cache de memória" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource H2}" Text="Geral" Margin="{DynamicResource SectionGap}" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <c:Row Icon="layout" Title="Modo compacto" Description="Janela pequena, com menu de ícones e as páginas em grupos.">
+                        <CheckBox x:Name="Compact" Style="{StaticResource Switch}" Click="CompactClick" AutomationProperties.Name="Modo compacto" />
+                    </c:Row>
+                    <c:Row Icon="moon" Title="Aparência">
+                        <ComboBox x:Name="ThemeBox" SelectionChanged="ThemeChanged" MinWidth="190" AutomationProperties.Name="Aparência">
+                            <ComboBoxItem Content="Igual ao Windows" />
+                            <ComboBoxItem Content="Claro" />
+                            <ComboBoxItem Content="Escuro" />
+                        </ComboBox>
+                    </c:Row>
+                    <c:Row x:Name="GoalRow" Icon="target" Title="Objetivo">
+                        <Button Content="Trocar" Click="GoalClick" />
+                    </c:Row>
+                    <c:Row Icon="keyboard" Title="Atalho para abrir ou esconder o app" Description="Funciona em qualquer programa. No Teams e no Discord, Ctrl + Shift + M é o mudo do microfone: escolhido aqui, ele deixa de funcionar lá.">
+                        <ComboBox x:Name="KeyBox" SelectionChanged="KeyChanged" MinWidth="150" AutomationProperties.Name="Atalho para abrir ou esconder o app" />
+                    </c:Row>
+                    <c:Row Icon="rocket-launch" Title="Abrir com o Windows" Description="Começa na bandeja, ao lado do relógio, sem mostrar a janela.">
+                        <CheckBox x:Name="AutoStart" Style="{StaticResource Switch}" Click="AutoStartClick" AutomationProperties.Name="Abrir com o Windows" />
+                    </c:Row>
+                    <c:Row Icon="tray" Title="Continuar na bandeja ao fechar" Description="Fechar a janela não encerra o app: a otimização automática e os avisos seguem ao lado do relógio.">
+                        <CheckBox x:Name="Tray" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Continuar na bandeja ao fechar" />
+                    </c:Row>
+                    <c:Row Icon="sidebar-simple" Title="Barra na área de trabalho" Description="Uma barrinha sempre à vista com a memória em uso, Otimizar e capturas.">
+                        <CheckBox x:Name="Bar" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Barra na área de trabalho" />
+                    </c:Row>
+                    <c:Row Icon="speaker-high" Title="Sons" Description="Um toque curto quando uma tarefa termina ou uma partida começa e acaba.">
+                        <CheckBox x:Name="SoundOn" Style="{StaticResource Switch}" Click="SoundClick" AutomationProperties.Name="Sons" />
+                    </c:Row>
+                    <c:Row Icon="shield" Title="Sempre abrir como administrador" Description="O Windows pede confirmação toda vez, e todas as limpezas e ajustes ficam liberados." Last="True">
+                        <CheckBox x:Name="Admin" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Sempre abrir como administrador" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource H2}" Text="Avisos" Margin="{DynamicResource SectionGap}" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel x:Name="NoticeRows">
+                    <c:Row x:Name="NoticeRow" Icon="bell" Title="Avisos ao lado do relógio" Description="Desligado, o CMOptimizer trabalha em silêncio.">
+                        <CheckBox x:Name="NoticeOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Avisos ao lado do relógio" />
+                    </c:Row>
+                    <c:Row Icon="bell-slash" Title="Silêncio em tela cheia" Description="Nenhum aviso aparece por cima de um jogo, um vídeo ou uma apresentação.">
+                        <CheckBox x:Name="QuietOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Silêncio em tela cheia" />
+                    </c:Row>
+                    <c:Row Icon="gauge" Title="Quando a otimização automática agir" Description="O que ela liberou e por quê.">
+                        <CheckBox x:Name="CareNotice" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Avisar quando a otimização automática agir" />
+                    </c:Row>
+                    <c:Row Icon="game-controller" Title="Quando uma partida começar e terminar" Description="Com o tempo de jogo e a temperatura da placa de vídeo.">
+                        <CheckBox x:Name="GameNotice" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Avisar no começo e no fim de uma partida" />
+                    </c:Row>
+                    <c:Row Icon="broom" Title="Quando os temporários passarem de 1 GB" Description="Vale quando a otimização automática não cuida deles.">
+                        <CheckBox x:Name="WarnTemp" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Avisar sobre temporários" />
+                    </c:Row>
+                    <c:Row Icon="rocket-launch" Title="Quando um programa entrar na inicialização" Description="Mostra o nome do programa novo e leva à página para desligar." Last="True">
+                        <CheckBox x:Name="WarnStartup" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Avisar sobre inicialização" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource H2}" Text="Segurança" Margin="{DynamicResource SectionGap}" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <c:Row Icon="floppy-disk" Title="Criar ponto de restauração" Description="Antes do Turbo, de aplicar sugestões e de atualizar ou remover drivers. Uma segurança extra, do próprio Windows." Last="True">
+                        <CheckBox x:Name="Point" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Criar ponto de restauração" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource H2}" Text="Sobre" Margin="{DynamicResource SectionGap}" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <c:Row x:Name="About" Icon="info" />
+                    <c:Row x:Name="UpdateRow" Icon="arrows-clockwise" Title="Versão do CMOptimizer">
+                        <Button x:Name="UpdateButton" Content="Procurar agora" Click="UpdateClick" />
+                    </c:Row>
+                    <c:Row Icon="download-simple" Title="Atualizar sozinho" Description="Ao abrir, o app procura uma versão nova, baixa, troca e reabre.">
+                        <CheckBox x:Name="AutoUpdate" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Atualizar sozinho" />
+                    </c:Row>
+                    <c:Row Icon="flag-checkered" Title="Boas-vindas" Description="O objetivo, a análise das peças e o combinado, como na primeira vez.">
+                        <Button Content="Ver de novo" Click="WelcomeClick" />
+                    </c:Row>
+                    <c:Row Icon="folder-open" Title="Dados do app" Description="Configurações, histórico de mudanças e registros ficam só neste PC." Last="True">
+                        <Button Content="Abrir pasta" Click="DataClick" />
+                    </c:Row>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Faint}" Margin="0,12,0,0" TextWrapping="Wrap" Text="Ícones: Phosphor Icons, licença MIT. Letra dos títulos: Barlow, licença SIL Open Font. Sensores: LibreHardwareMonitor, RAMSPDToolkit e BlackSharp.Core, licença MPL 2.0, com o código em github.com/LibreHardwareMonitor e github.com/Blacktempel." />
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

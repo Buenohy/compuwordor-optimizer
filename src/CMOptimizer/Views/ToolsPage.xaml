@@ -1,0 +1,33 @@
+<v:PageBase x:Class="CMOptimizer.Views.ToolsPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <Grid Margin="{DynamicResource PageSide}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <c:PageHeader x:Name="Head" Title="Ferramentas" Description="Atalhos do Windows e verificação do sistema com o DISM e o SFC." Margin="{DynamicResource HeadPad}">
+            <StackPanel x:Name="BarBox" Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Body}" Text="Barra na área de trabalho" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <CheckBox x:Name="BarSwitch" Style="{StaticResource Switch}" Click="BarClick" AutomationProperties.Name="Barra na área de trabalho" ToolTip="Uma barrinha sempre à vista com a memória em uso, Otimizar e capturas" />
+            </StackPanel>
+        </c:PageHeader>
+        <c:TabStrip x:Name="TabBar" Grid.Row="1" Items="Atalhos|Verificar o Windows" Margin="{DynamicResource InnerSide}" />
+
+        <ScrollViewer x:Name="ShortcutsTab" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="{DynamicResource InnerPad}">
+                <StackPanel x:Name="Groups" />
+                <DockPanel Margin="0,10,0,10">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" c:Ui.Icon="plus" Content="Adicionar link" Click="AddClick" />
+                    <TextBlock Style="{StaticResource H2}" Text="Seus links" VerticalAlignment="Center" />
+                </DockPanel>
+                <c:Tiles x:Name="Links" Min="{DynamicResource TileMin}" />
+                <TextBlock x:Name="LinksEmpty" Style="{StaticResource Muted}" Margin="0,8,0,0" Text="Guarde aqui sites, pastas e programas que você abre sempre." />
+            </StackPanel>
+        </ScrollViewer>
+        <v:SystemCheckView x:Name="SystemTab" Grid.Row="2" Visibility="Collapsed" />
+    </Grid>
+</v:PageBase>

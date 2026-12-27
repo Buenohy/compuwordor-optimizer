@@ -1,0 +1,44 @@
+<v:PageBase x:Class="CMOptimizer.Views.PcPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader x:Name="Head" Title="Este PC" Description="A ficha completa do computador: peças, BIOS, monitores, rede e energia.">
+                <c:Actions>
+                    <Button x:Name="AgainButton" c:Ui.Icon="arrows-clockwise" Content="Ler de novo" Click="AgainClick" />
+                    <Button x:Name="CopyButton" Style="{StaticResource Primary}" c:Ui.Icon="copy" Content="Copiar ficha" Click="CopyClick" ToolTip="Copia tudo em texto, para colar no WhatsApp ou em um e-mail" />
+                </c:Actions>
+            </c:PageHeader>
+
+            <StackPanel x:Name="Reading" Margin="0,4,0,18">
+                <TextBlock x:Name="ReadingText" Style="{StaticResource Muted}" Text="Lendo as peças" Margin="0,0,0,8" />
+                <c:BlockProgress x:Name="ReadingBar" />
+            </StackPanel>
+
+            <!-- As quatro peças que mais contam -->
+            <c:Tiles x:Name="Main" Min="400" Gap="12" />
+
+            <StackPanel x:Name="TipBox" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource H2}" Text="O que dá para melhorar" Margin="{DynamicResource SectionGap}" />
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="Tips" /></Border>
+            </StackPanel>
+
+            <StackPanel x:Name="Details" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource H2}" Text="Ficha" Margin="{DynamicResource SectionGap}" />
+                <c:Columns First=".5">
+                    <StackPanel x:Name="Left" />
+                    <StackPanel x:Name="Right" />
+                </c:Columns>
+
+                <TextBlock Style="{StaticResource H2}" Text="BIOS" Margin="{DynamicResource SectionGap}" />
+                <Border Style="{StaticResource Panel}">
+                    <c:Row x:Name="BiosRow" Icon="circuitry" Title="Reiniciar direto na BIOS" Last="True">
+                        <Button x:Name="BiosButton" Content="Reiniciar na BIOS" Click="BiosClick" />
+                    </c:Row>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

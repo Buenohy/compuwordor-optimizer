@@ -1,0 +1,12 @@
+<v:PageBase x:Class="CMOptimizer.Views.GroupPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader x:Name="Head" />
+            <StackPanel x:Name="Entries" />
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

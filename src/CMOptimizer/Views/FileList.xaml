@@ -1,0 +1,70 @@
+<UserControl x:Class="CMOptimizer.Views.FileList"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource Panel}" CornerRadius="6,6,0,0" BorderThickness="1,1,1,0" Padding="{DynamicResource ListPad}" Height="36">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="{DynamicResource FileKind}" />
+                    <ColumnDefinition Width="{DynamicResource FileDate}" />
+                    <ColumnDefinition Width="{DynamicResource FileSize}" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="ByName" Style="{StaticResource Quiet}" Height="26" Content="Arquivo" Margin="-10,0,0,0" Click="SortClick" />
+                <Button x:Name="ByKind" Grid.Column="1" Style="{StaticResource Quiet}" Height="26" Content="Tipo" Margin="-10,0,0,0" Click="SortClick" Visibility="{DynamicResource FullOnly}" />
+                <Button x:Name="ByDate" Grid.Column="2" Style="{StaticResource Quiet}" Height="26" Content="Alterado" Margin="-10,0,0,0" Click="SortClick" Visibility="{DynamicResource FullOnly}" />
+                <Button x:Name="BySize" Grid.Column="3" Style="{StaticResource Quiet}" Height="26" Content="Tamanho" HorizontalAlignment="Right" Margin="0,0,-10,0" Click="SortClick" />
+            </Grid>
+        </Border>
+        <Border Grid.Row="1" Style="{StaticResource Panel}" CornerRadius="0,0,6,6">
+            <Grid>
+                <ListView x:Name="List" MouseDoubleClick="ListDoubleClick" KeyDown="ListKeyDown">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Height="50" Margin="{DynamicResource ListPad}" Background="Transparent">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{DynamicResource FileCheck}" />
+                                    <ColumnDefinition Width="{DynamicResource FileIcon}" />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="{DynamicResource FileKind}" />
+                                    <ColumnDefinition Width="{DynamicResource FileDate}" />
+                                    <ColumnDefinition Width="{DynamicResource FileSize}" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding Selected}" Visibility="{Binding CanSelect, Converter={StaticResource Show}}" AutomationProperties.Name="{Binding Name}" />
+                                <c:Icon Kind="lock" Size="16" Foreground="{DynamicResource Text3}" HorizontalAlignment="Left" Visibility="{Binding Locked, Converter={StaticResource Show}}" />
+                                <c:Icon Grid.Column="1" Kind="{Binding Glyph}" Size="20" Foreground="{DynamicResource Text2}" HorizontalAlignment="Left" />
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <TextBlock Style="{StaticResource Body}" Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                    <TextBlock Style="{StaticResource Faint}" Text="{Binding Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" Style="{StaticResource Muted}" Text="{Binding Kind}" VerticalAlignment="Center" Visibility="{DynamicResource FullOnly}" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Muted}" Text="{Binding Date}" VerticalAlignment="Center" ToolTip="{Binding FullDate}" Visibility="{DynamicResource FullOnly}" />
+                                <TextBlock Grid.Column="5" Style="{StaticResource Number}" Text="{Binding Size}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                    <ListView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Abrir" c:Ui.Icon="arrow-square-out" Click="OpenClick" />
+                            <MenuItem Header="Ver na pasta" c:Ui.Icon="folder-open" Click="RevealClick" />
+                        </ContextMenu>
+                    </ListView.ContextMenu>
+                </ListView>
+                <c:EmptyState x:Name="Empty" Icon="file" Title="Nenhum arquivo aqui" Visibility="Collapsed" />
+            </Grid>
+        </Border>
+        <c:Split Grid.Row="2" Margin="0,12,0,0" Stack="True" Below="8">
+            <TextBlock x:Name="Status" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+            <c:Actions>
+                <Button x:Name="RevealButton" c:Ui.Icon="folder-open" Content="Ver na pasta" Click="RevealClick" />
+                <Button x:Name="TrashButton" Style="{StaticResource Primary}" c:Ui.Icon="trash" Content="Mandar para a Lixeira" IsEnabled="False" Click="TrashClick" />
+            </c:Actions>
+        </c:Split>
+    </Grid>
+</UserControl>

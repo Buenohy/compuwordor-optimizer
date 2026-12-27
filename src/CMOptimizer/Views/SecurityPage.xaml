@@ -1,0 +1,42 @@
+<v:PageBase x:Class="CMOptimizer.Views.SecurityPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader Title="Segurança" Description="O estado de cada proteção do Windows. O CMOptimizer só liga proteções, nunca desliga.">
+                <c:Actions>
+                    <Button x:Name="CenterButton" c:Ui.Icon="arrow-square-out" Content="Segurança do Windows" Click="OpenClick" />
+                </c:Actions>
+            </c:PageHeader>
+            <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}" Margin="{DynamicResource HeadGap}">
+                <StackPanel>
+                    <c:Split Gap="20" Below="12">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource H2}" Text="Procurar vírus" />
+                            <TextBlock x:Name="ScanText" Style="{StaticResource Muted}" Text="Usa o Microsoft Defender que já vem no Windows." />
+                        </StackPanel>
+                        <c:Actions VerticalAlignment="Center">
+                            <Button x:Name="UpdateButton" Content="Atualizar definições" Click="UpdateClick" />
+                            <Button x:Name="FullButton" Content="Verificação completa" Click="FullClick" ToolTip="Confere todos os arquivos. Pode levar horas." />
+                            <Button x:Name="QuickButton" Style="{StaticResource Primary}" c:Ui.Icon="magnifying-glass" Content="Verificação rápida" Click="QuickClick" />
+                            <Button x:Name="StopButton" Content="Parar" Click="StopClick" Visibility="Collapsed" />
+                        </c:Actions>
+                    </c:Split>
+                    <c:BlockProgress x:Name="Busy" Margin="0,14,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}" Margin="{DynamicResource HeadGap}">
+                <c:Split Gap="20" Below="12">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource H2}" Text="Processos em execução" />
+                        <TextBlock x:Name="ProcessText" Style="{StaticResource Muted}" />
+                    </StackPanel>
+                    <Button c:Ui.Icon="scan" Content="Conferir processos" Click="ProcessClick" />
+                </c:Split>
+            </Border>
+            <Border Style="{StaticResource Panel}"><StackPanel x:Name="Items" /></Border>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

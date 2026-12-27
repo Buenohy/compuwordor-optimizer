@@ -1,0 +1,36 @@
+<v:PageBase x:Class="CMOptimizer.Views.UpdatePage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="{DynamicResource PagePad}">
+            <c:PageHeader Title="Windows Update" Description="Procura e instala atualizações pelo próprio Windows Update, direto da Microsoft.">
+                <c:Actions>
+                    <Button c:Ui.Icon="arrow-square-out" Content="Configurações" Click="SettingsClick" />
+                    <Button x:Name="SearchButton" Style="{StaticResource Primary}" c:Ui.Icon="arrows-clockwise" Content="Procurar" Click="SearchClick" c:Actions.Grow="True" />
+                </c:Actions>
+            </c:PageHeader>
+            <Border x:Name="RebootBox" Style="{StaticResource Panel}" Background="{DynamicResource AttentionSoft}" BorderThickness="0" Padding="{DynamicResource RowPad}" Margin="0,0,0,14" Visibility="Collapsed">
+                <c:Split>
+                    <TextBlock Style="{StaticResource Body}" Text="Há atualizações instaladas esperando o PC reiniciar." VerticalAlignment="Center" />
+                    <Button Content="Reiniciar agora" Click="RebootClick" />
+                </c:Split>
+            </Border>
+            <TextBlock x:Name="StatusText" Style="{StaticResource H2}" TextWrapping="Wrap" />
+            <TextBlock x:Name="StatusDetail" Style="{StaticResource Muted}" Margin="0,0,0,12" />
+            <c:BlockProgress x:Name="Busy" Margin="0,0,0,14" Visibility="Collapsed" />
+            <StackPanel x:Name="ListBox" Visibility="Collapsed">
+                <c:Split Margin="0,4,0,8" MinMain="110">
+                    <TextBlock x:Name="ListTitle" Style="{StaticResource H2}" VerticalAlignment="Center" />
+                    <Button x:Name="InstallButton" Style="{StaticResource Primary}" Content="Instalar marcadas" Click="InstallClick" />
+                </c:Split>
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="Items" /></Border>
+            </StackPanel>
+            <StackPanel x:Name="HistoryBox" Margin="0,22,0,0" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource H2}" Text="Instaladas há pouco" Margin="0,0,0,8" />
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="History" /></Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</v:PageBase>

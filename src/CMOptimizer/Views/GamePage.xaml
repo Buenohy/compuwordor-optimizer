@@ -1,0 +1,107 @@
+<v:PageBase x:Class="CMOptimizer.Views.GamePage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <Grid Margin="{DynamicResource PageSide}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <c:PageHeader x:Name="Head" Title="Modo Jogo" Description="Prepara o PC quando um jogo abre e volta tudo quando ele fecha. Não mexe no jogo, então não esbarra na proteção contra trapaça." Margin="{DynamicResource HeadPad}">
+            <StackPanel x:Name="MainBox" Orientation="Horizontal">
+                <CheckBox x:Name="Main" Style="{StaticResource Switch}" Click="MainClick" AutomationProperties.Name="Modo Jogo" />
+                <TextBlock x:Name="MainText" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="10,0,0,0" MinWidth="62" />
+            </StackPanel>
+        </c:PageHeader>
+        <c:TabStrip x:Name="TabBar" Grid.Row="1" Items="Jogos|Relógio do Windows" Margin="{DynamicResource InnerSide}" />
+
+        <ScrollViewer x:Name="GamesTab" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="{DynamicResource InnerPad}">
+                <!-- Agora -->
+                <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+                    <c:Split Stack="True">
+                        <DockPanel>
+                            <c:Icon x:Name="NowIcon" DockPanel.Dock="Left" Kind="game-controller" Size="34" Margin="0,2,18,0" VerticalAlignment="Top" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="NowTitle" Style="{StaticResource H2}" FontSize="20" TextWrapping="Wrap" />
+                                <TextBlock x:Name="NowText" Style="{StaticResource Muted}" FontSize="13.5" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Button x:Name="NowButton" VerticalAlignment="Center" Click="NowClick" />
+                    </c:Split>
+                </Border>
+
+                <TextBlock Style="{StaticResource H2}" Text="O que ele faz durante o jogo" Margin="{DynamicResource SectionGap}" />
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <c:Row x:Name="PowerRow" Icon="lightning" Title="Plano de energia em alto desempenho" Description="Volta ao seu plano quando o jogo fecha. Na bateria, não troca.">
+                            <CheckBox x:Name="PowerOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Plano de energia em alto desempenho" />
+                        </c:Row>
+                        <c:Row Icon="stack" Title="Segurar os programas de fundo" Description="Eles ficam com prioridade menor e nos núcleos econômicos. Chamadas, gravações, a loja do jogo e o Windows ficam de fora.">
+                            <CheckBox x:Name="BackOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Segurar os programas de fundo" />
+                        </c:Row>
+                        <c:Row Icon="memory" Title="Liberar memória ao começar" Description="Devolve ao jogo a memória parada dos outros programas.">
+                            <CheckBox x:Name="MemoryOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Liberar memória ao começar" />
+                        </c:Row>
+                        <c:Row x:Name="TimerRow" Icon="timer" Title="Relógio de alta precisão" Description="Ajuda jogos que engasgam em intervalos regulares. Gasta um pouco mais de energia.">
+                            <CheckBox x:Name="TimerOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Relógio de alta precisão" />
+                        </c:Row>
+                        <c:Row x:Name="CloseRow" Icon="x-circle" Title="Fechar programas" Last="True">
+                            <Button Content="Escolher" Click="CloseClick" />
+                        </c:Row>
+                    </StackPanel>
+                </Border>
+
+                <DockPanel Margin="{DynamicResource SectionGap}">
+                    <Button x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Height="28" Margin="0,-4,-10,-4" c:Ui.Icon="plus" Content="Adicionar jogo" Click="AddClick" />
+                    <TextBlock x:Name="GamesTitle" Style="{StaticResource H2}" Text="Jogos deste PC" />
+                </DockPanel>
+                <c:Tiles x:Name="Games" Min="230" />
+                <Border x:Name="NoGames" Style="{StaticResource Panel}" Visibility="Collapsed">
+                    <c:EmptyState Icon="game-controller" Title="Nenhum jogo encontrado" Description="O app procura na Steam, Epic, GOG, EA, Ubisoft, Riot, Battle.net, Xbox e na lista do Windows. Se o seu não apareceu, adicione o programa dele." />
+                </Border>
+
+                <StackPanel x:Name="LastBox">
+                    <DockPanel Margin="{DynamicResource SectionGap}">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Height="28" Margin="0,-4,-10,-4" Content="Limpar lista" Click="ForgetClick" />
+                        <TextBlock Style="{StaticResource H2}" Text="Últimas partidas" />
+                    </DockPanel>
+                    <Border Style="{StaticResource Panel}"><StackPanel x:Name="Last" /></Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="ClockTab" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+            <StackPanel Margin="{DynamicResource InnerPad}">
+                <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+                    <StackPanel>
+                        <c:Split Stack="True">
+                            <DockPanel>
+                                <TextBlock x:Name="ClockNumber" DockPanel.Dock="Left" Style="{StaticResource Number}" FontSize="40" Margin="0,-6,18,-4" VerticalAlignment="Center" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="ClockTitle" Style="{StaticResource Strong}" />
+                                    <TextBlock x:Name="ClockText" Style="{StaticResource Muted}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Button x:Name="HoldButton" Style="{StaticResource Primary}" VerticalAlignment="Center" Click="HoldClick" />
+                        </c:Split>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,0" MaxWidth="760" HorizontalAlignment="Left"
+                                   Text="É o intervalo em que o Windows acorda os programas que estão esperando. O normal é 15,6 ms. Jogos atuais já pedem 1 ms sozinhos; o ganho aparece em jogos antigos ou com limitador de quadros próprio." />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Panel}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <c:Row x:Name="GlobalRow" Icon="globe" Title="Valer para todos os programas">
+                            <CheckBox x:Name="GlobalOn" Style="{StaticResource Switch}" Click="GlobalClick" AutomationProperties.Name="Valer para todos os programas" />
+                        </c:Row>
+                        <c:Row x:Name="MeasureRow" Icon="pulse" Title="Medir de verdade" Description="Pede ao Windows uma pausa de 1 ms, 40 vezes, e mostra quanto ela durou." Last="True">
+                            <Button x:Name="MeasureButton" Content="Medir" Click="MeasureClick" />
+                        </c:Row>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</v:PageBase>

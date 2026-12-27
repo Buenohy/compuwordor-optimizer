@@ -1,0 +1,133 @@
+<v:PageBase x:Class="CMOptimizer.Views.StoragePage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <Grid Margin="{DynamicResource PageSide}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <c:PageHeader x:Name="Head" Title="Armazenamento" Description="Veja o que ocupa espaço e mande para a Lixeira o que não precisa mais." Margin="{DynamicResource HeadPad}">
+            <c:Actions>
+                <ComboBox x:Name="Drives" MinWidth="{DynamicResource DriveWidth}" SelectionChanged="DriveChanged" AutomationProperties.Name="Unidade" c:Actions.Grow="True" />
+                <Button x:Name="ScanButton" Style="{StaticResource Primary}" c:Ui.Icon="magnifying-glass" Content="Analisar" Click="ScanClick" />
+            </c:Actions>
+        </c:PageHeader>
+        <c:TabStrip x:Name="TabBar" Grid.Row="1" Items="Visão geral|Arquivos grandes|Duplicados|Downloads" Margin="{DynamicResource InnerSide}" />
+
+        <!-- Visão geral -->
+        <ScrollViewer x:Name="OverviewTab" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="{DynamicResource InnerPad}">
+                <Border Style="{StaticResource Panel}" Padding="{DynamicResource CardPad}">
+                    <StackPanel>
+                        <c:Split Margin="0,0,0,14" Below="0">
+                            <TextBlock x:Name="DriveTitle" Style="{StaticResource H2}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="DriveSpace" Style="{StaticResource Number}" VerticalAlignment="Center" />
+                        </c:Split>
+                        <c:BlockMap x:Name="Map" Rows="7" />
+                        <WrapPanel x:Name="Legend" Margin="0,14,0,0" />
+                        <StackPanel x:Name="ScanBox" Margin="0,14,0,0" Visibility="Collapsed">
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Height="26" Content="Parar" Click="StopClick" />
+                                <TextBlock x:Name="ScanText" Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <c:BlockProgress x:Name="ScanProgress" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel x:Name="FolderBox" Margin="0,20,0,0" Visibility="Collapsed">
+                    <DockPanel Margin="0,0,0,8">
+                        <Button x:Name="UpButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Height="28" c:Ui.Icon="arrow-up" Content="Voltar um nível" Click="UpClick" />
+                        <TextBlock x:Name="FolderTitle" Style="{StaticResource H2}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <Border Style="{StaticResource Panel}">
+                        <ItemsControl x:Name="Folders">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Height="44" HorizontalAlignment="Stretch" Click="FolderClick" FocusVisualStyle="{StaticResource Focus}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Bg" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" SnapsToDevicePixels="True">
+                                                    <Grid Margin="{DynamicResource ListPad}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{DynamicResource DirIcon}" />
+                                                            <ColumnDefinition />
+                                                            <ColumnDefinition Width="{DynamicResource DirBar}" />
+                                                            <ColumnDefinition Width="{DynamicResource DirSize}" />
+                                                            <ColumnDefinition Width="22" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <c:Icon Kind="{Binding Glyph}" Size="20" Foreground="{DynamicResource Text2}" HorizontalAlignment="Left" />
+                                                        <TextBlock Grid.Column="1" Style="{StaticResource Body}" Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <c:UsageBar Grid.Column="2" Value="{Binding Share}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="3" Style="{StaticResource Number}" Text="{Binding Size}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                        <c:Icon Grid.Column="4" Kind="caret-right" Size="13" HorizontalAlignment="Right" Foreground="{DynamicResource Text3}" Visibility="{Binding HasChildren, Converter={StaticResource Show}}" />
+                                                    </Grid>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bg" Property="Background" Value="{DynamicResource RowHover}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource H2}" Text="Discos deste PC" Margin="{DynamicResource SectionGap}" />
+                <Border Style="{StaticResource Panel}"><StackPanel x:Name="DiskList" /></Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Arquivos grandes -->
+        <Grid x:Name="BigTab" Grid.Row="2" Margin="{DynamicResource InnerPad}" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+            <c:Actions Margin="0,0,0,12">
+                <ComboBox x:Name="BigSize" MinWidth="{DynamicResource ComboWidth}" SelectionChanged="BigFilterChanged" AutomationProperties.Name="Tamanho mínimo">
+                    <ComboBoxItem Content="100 MB ou mais" />
+                    <ComboBoxItem Content="500 MB ou mais" IsSelected="True" />
+                    <ComboBoxItem Content="1 GB ou mais" />
+                    <ComboBoxItem Content="5 GB ou mais" />
+                </ComboBox>
+                <ComboBox x:Name="BigKind" MinWidth="{DynamicResource ComboWidth}" SelectionChanged="BigFilterChanged" AutomationProperties.Name="Tipo de arquivo" />
+                <CheckBox x:Name="BigPrograms" Content="Mostrar arquivos de programas e jogos" Margin="2,3,0,3" Click="BigFilterChanged" />
+            </c:Actions>
+            <v:FileList x:Name="BigList" Grid.Row="1" />
+            <Border x:Name="BigEmpty" Grid.RowSpan="2" Background="{DynamicResource Window}">
+                <c:EmptyState Icon="hard-drive" Title="Analise uma unidade primeiro" Description="A análise lê o tamanho de cada pasta e arquivo. Nada é apagado nem enviado para fora do PC.">
+                    <Button Style="{StaticResource Primary}" Content="Analisar agora" Click="ScanClick" />
+                </c:EmptyState>
+            </Border>
+        </Grid>
+
+        <v:DuplicatesView x:Name="DuplicatesTab" Grid.Row="2" Margin="{DynamicResource InnerPad}" Visibility="Collapsed" />
+
+        <!-- Downloads -->
+        <Grid x:Name="DownloadsTab" Grid.Row="2" Margin="{DynamicResource InnerPad}" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+            <c:Actions Margin="0,0,0,12">
+                <ComboBox x:Name="DownAge" MinWidth="{DynamicResource ComboWidth}" SelectionChanged="DownFilterChanged" AutomationProperties.Name="Idade">
+                    <ComboBoxItem Content="Qualquer data" IsSelected="True" />
+                    <ComboBoxItem Content="Mais de 30 dias" />
+                    <ComboBoxItem Content="Mais de 6 meses" />
+                    <ComboBoxItem Content="Mais de 1 ano" />
+                </ComboBox>
+                <ComboBox x:Name="DownKind" MinWidth="{DynamicResource ComboWidth}" SelectionChanged="DownFilterChanged" AutomationProperties.Name="Tipo de arquivo" />
+                <Button Style="{StaticResource Quiet}" c:Ui.Icon="folder-open" Content="Abrir a pasta" Click="OpenDownloads" />
+            </c:Actions>
+            <v:FileList x:Name="DownList" Grid.Row="1" />
+        </Grid>
+    </Grid>
+</v:PageBase>

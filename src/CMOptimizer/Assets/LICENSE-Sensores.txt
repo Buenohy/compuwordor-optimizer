@@ -1,0 +1,28 @@
+Bibliotecas de sensores usadas pelo CMOptimizer, sem alterações
+================================================================
+
+LibreHardwareMonitorLib 0.9.6
+  Copyright LibreHardwareMonitor e contribuidores
+  Licença: Mozilla Public License 2.0
+  Código: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+
+RAMSPDToolkit-NDD 1.4.2
+  Copyright Florian K.
+  Licença: Mozilla Public License 2.0
+  Código: https://github.com/Blacktempel/RAMSPDToolkit
+
+BlackSharp.Core 1.0.7
+  Copyright Florian K.
+  Licença: Mozilla Public License 2.0
+  Código: https://github.com/Blacktempel/BlackSharp
+
+System.Memory 4.6.3, System.Buffers 4.6.1, System.Numerics.Vectors 4.6.1 e
+System.Runtime.CompilerServices.Unsafe 6.1.2
+  Copyright Microsoft Corporation
+  Licença: MIT
+  Código: https://github.com/dotnet/maintenance-packages
+
+Texto da Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
+
+O leitor de sensores PawnIO não faz parte do CMOptimizer. Ele é baixado do
+endereço oficial só quando a pessoa pede: https://pawnio.eu/

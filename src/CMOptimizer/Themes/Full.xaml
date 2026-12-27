@@ -1,0 +1,80 @@
+<!-- Medidas da janela completa. As mesmas chaves existem em Compact.xaml; Controls/Layout.cs troca uma pela outra. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:s="clr-namespace:System;assembly=mscorlib">
+    <!-- Páginas que rolam inteiras -->
+    <Thickness x:Key="PagePad">28,0,28,28</Thickness>
+    <!-- Páginas com lista que ocupa a altura toda -->
+    <Thickness x:Key="PageFull">28,0,28,24</Thickness>
+    <!-- Páginas em que só o miolo rola -->
+    <Thickness x:Key="PageSide">28,0,0,0</Thickness>
+    <!-- Cabeçalho e abas dessas páginas -->
+    <Thickness x:Key="HeadPad">0,0,28,10</Thickness>
+    <Thickness x:Key="HeadGap">0,0,0,20</Thickness>
+    <Thickness x:Key="InnerPad">0,0,28,24</Thickness>
+    <Thickness x:Key="InnerSide">0,0,28,14</Thickness>
+    <!-- Dentro dos painéis -->
+    <Thickness x:Key="CardPad">22,18</Thickness>
+    <Thickness x:Key="RowPad">18,13</Thickness>
+    <Thickness x:Key="ListPad">18,0</Thickness>
+    <Thickness x:Key="SectionGap">0,22,0,8</Thickness>
+    <Thickness x:Key="BarPad">28,10</Thickness>
+    <!-- Barra que vai de ponta a ponta dentro de uma página com margem à esquerda -->
+    <Thickness x:Key="SideBleed">-28,0,0,0</Thickness>
+    <Thickness x:Key="RowIconGap">0,0,16,0</Thickness>
+    <Thickness x:Key="TabGap">0,0,22,0</Thickness>
+    <!-- Letras -->
+    <s:Double x:Key="TitleSize">27</s:Double>
+    <s:Double x:Key="SectionSize">18</s:Double>
+    <s:Double x:Key="TabSize">13.5</s:Double>
+    <s:Double x:Key="RowIconSize">22</s:Double>
+    <!-- Campos e cartões -->
+    <s:Double x:Key="CaptionTall">34</s:Double>
+    <s:Double x:Key="SearchWidth">220</s:Double>
+    <s:Double x:Key="ComboWidth">170</s:Double>
+    <s:Double x:Key="DriveWidth">220</s:Double>
+    <s:Double x:Key="TileMin">200</s:Double>
+    <!-- O que só aparece em uma das janelas -->
+    <Visibility x:Key="FullOnly">Visible</Visibility>
+    <Visibility x:Key="CompactOnly">Collapsed</Visibility>
+    <!-- Colunas: Processos -->
+    <GridLength x:Key="ProcCheck">30</GridLength>
+    <GridLength x:Key="ProcIcon">40</GridLength>
+    <GridLength x:Key="ProcCpu">90</GridLength>
+    <GridLength x:Key="ProcCpuHead">90</GridLength>
+    <GridLength x:Key="ProcVt">168</GridLength>
+    <GridLength x:Key="ProcMemory">110</GridLength>
+    <GridLength x:Key="ProcMore">130</GridLength>
+    <!-- Colunas: Inicialização -->
+    <GridLength x:Key="StartIcon">42</GridLength>
+    <GridLength x:Key="StartWhere">170</GridLength>
+    <GridLength x:Key="StartImpact">90</GridLength>
+    <GridLength x:Key="StartMore">96</GridLength>
+    <!-- Colunas: Aplicativos -->
+    <GridLength x:Key="AppIcon">46</GridLength>
+    <GridLength x:Key="AppDate">120</GridLength>
+    <GridLength x:Key="AppSize">100</GridLength>
+    <GridLength x:Key="AppButton">130</GridLength>
+    <!-- Colunas: Arquivos -->
+    <GridLength x:Key="FileCheck">30</GridLength>
+    <GridLength x:Key="FileIcon">34</GridLength>
+    <GridLength x:Key="FileKind">150</GridLength>
+    <GridLength x:Key="FileDate">110</GridLength>
+    <GridLength x:Key="FileSize">100</GridLength>
+    <!-- Colunas: Duplicados -->
+    <Thickness x:Key="CopyHead">18,14,18,8</Thickness>
+    <Thickness x:Key="CopyRow">50,7,18,7</Thickness>
+    <GridLength x:Key="CopyCheck">30</GridLength>
+    <GridLength x:Key="CopyDate">110</GridLength>
+    <!-- Colunas: VirusTotal -->
+    <GridLength x:Key="VtIcon">40</GridLength>
+    <GridLength x:Key="VtSigner">150</GridLength>
+    <GridLength x:Key="VtResult">238</GridLength>
+    <!-- Colunas: Drivers -->
+    <GridLength x:Key="DrvIcon">40</GridLength>
+    <GridLength x:Key="DrvNow">148</GridLength>
+    <GridLength x:Key="DrvNew">196</GridLength>
+    <GridLength x:Key="DrvButton">168</GridLength>
+    <!-- Colunas: Pastas do disco -->
+    <GridLength x:Key="DirIcon">34</GridLength>
+    <GridLength x:Key="DirBar">200</GridLength>
+    <GridLength x:Key="DirSize">100</GridLength>
+</ResourceDictionary>
