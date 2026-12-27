@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CMOptimizer.Core;
+
+namespace CMOptimizer.Services
+{
+    /// <summary>Em que pé está uma etapa da bancada.</summary>
+    public enum BenchState { Pending = 0, Running = 1, Done = 2, Error = 3 }
+
+    /// <summary>Uma etapa do atendimento de bancada.</summary>
+    public sealed class BenchStep
+    {
+        public string Id { get; }
+        public string Title { get; }
+        public BenchState State { get; internal set; }
+        /// <summary>Por que a etapa falhou, em frase simples. Vazio fora do estado de erro.</summary>
+        public string Error { get; internal set; } = "";
+        internal BenchStep(string id, string title) { Id = id; Title = title; }
+    }
+
+    /// <summary>
+    /// A ordem do trabalho na bancada e o estado de cada etapa, sem nada de tela: a página assina
+    /// <see cref="Changed"/>. O quadro vale por atendimento (um PC de cliente): fica gravado no
+    /// arquivo recebido e só zera no "Novo atendimento", então fechar e reabrir o app não o perde.
+    /// </summary>
+    public sealed class BenchFlow
+    {
+        public const string Winget = "winget";
+        public const string Agent = "agente";
+        public const string Server = "servidor";
+        public const string Run = "corrida";
+        public const string Report = "relatorio";
+
+        private readonly string? _file;
+
+        public IReadOnlyList<BenchStep> Steps { get; }
+
+        /// <summary>Quando o atendimento atual começou.</summary>
+        public DateTime StartedAt { get; private set; }
+
+        public event Action<BenchStep>? Changed;
+
+        /// <summary>Sem arquivo, o quadro vive só na memória (os testes usam assim).</summary>
+        public BenchFlow(string? file)
+        {
+            _file = file;
+            Steps = new[]
+            {
+                new BenchStep(Winget, "Winget"),
+                new BenchStep(Agent, "Agente GLPI"),
+                new BenchStep(Server, "Servidor"),
+                new BenchStep(Run, "Corrida"),
+                new BenchStep(Report, "Relatório")
+            };
+            StartedAt = DateTime.Now;
+            if (file != null && Json.Load<BenchFlowRecord>(file) is { } saved) Restore(saved);
+        }
+
+        public BenchStep this[string id] => Steps.First(s => s.Id == id);
+
+        public int IndexOf(string id)
+        {
+            for (int i = 0; i < Steps.Count; i++) if (Steps[i].Id == id) return i;
+            return -1;
+        }
+
+        /// <summary>A etapa começou (ou recomeçou, depois de um erro): laranja.</summary>
+        public void Start(string id) => Set(id, BenchState.Running, "");
+
+        /// <summary>A etapa terminou bem: verde.</summary>
+        public void Finish(string id) => Set(id, BenchState.Done, "");
+
+        /// <summary>A etapa falhou: vermelho, com o motivo que a aba mostra.</summary>
+        public void Fail(string id, string reason) => Set(id, BenchState.Error, reason);
+
+        /// <summary>PC novo na bancada: todas as etapas voltam ao cinza.</summary>
+        public void Reset()
+        {
+            StartedAt = DateTime.Now;
+            foreach (var s in Steps) { s.State = BenchState.Pending; s.Error = ""; }
+            Save();
+            foreach (var s in Steps) Changed?.Invoke(s);
+        }
+
+        private void Set(string id, BenchState state, string reason)
+        {
+            var step = this[id];
+            step.State = state;
+            step.Error = reason;
+            Save();
+            Changed?.Invoke(step);
+        }
+
+        private void Restore(BenchFlowRecord saved)
+        {
+            // Tolerante com o arquivo: etapa desconhecida é ignorada e valor estranho vira pendente.
+            if (DateTime.TryParse(saved.Started, null, System.Globalization.DateTimeStyles.RoundtripKind, out var when)) StartedAt = when;
+            foreach (var s in Steps)
+            {
+                if (saved.States != null && saved.States.TryGetValue(s.Id, out var state) && Enum.IsDefined(typeof(BenchState), state)) s.State = (BenchState)state;
+                if (s.State == BenchState.Error && saved.Errors != null && saved.Errors.TryGetValue(s.Id, out var reason)) s.Error = reason ?? "";
+            }
+        }
+
+        private void Save()
+        {
+            if (_file == null) return;
+            var record = new BenchFlowRecord
+            {
+                Started = StartedAt.ToString("o"),
+                States = Steps.ToDictionary(s => s.Id, s => (int)s.State),
+                Errors = Steps.Where(s => s.Error.Length > 0).ToDictionary(s => s.Id, s => s.Error)
+            };
+            try { Json.Save(_file, record); }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Log.Warn("Quadro da bancada não gravado: " + ex.Message); }
+        }
+    }
+
+    /// <summary>O quadro gravado em bancada\atendimento.json.</summary>
+    public sealed class BenchFlowRecord
+    {
+        public string Started { get; set; } = "";
+        public Dictionary<string, int> States { get; set; } = new();
+        public Dictionary<string, string> Errors { get; set; } = new();
+    }
+}

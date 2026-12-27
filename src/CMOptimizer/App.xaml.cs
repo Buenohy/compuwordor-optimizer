@@ -29,6 +29,9 @@ namespace CMOptimizer
         public MainWindow? Shell { get; private set; }
         public Background Background => _background!;
 
+        /// <summary>Mantém a bancada ligada quando o app reabre (como administrador ou na versão nova).</summary>
+        internal static string BenchFlag => Views.BenchPage.Enabled ? " --bancada" : "";
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -83,6 +86,7 @@ namespace CMOptimizer
 
             var settings = AppSettings.Current;
             var quiet = args.Contains("--bandeja");
+            Views.BenchPage.Enabled = args.Contains("--bancada"); // página da bancada: só os técnicos abrem assim
             // A entrada de início pode ser do instalador, igual para todos deste PC; quem desligou não quer o app aberto.
             if (quiet && !args.Contains("--atualizado") && settings.Revision >= 2 && !settings.StartWithWindows) { Shutdown(); return; }
 
@@ -92,7 +96,7 @@ namespace CMOptimizer
             if (settings.AlwaysAdmin && !Elevation.IsAdmin && !quiet && !args.Contains("--comum") && !args.Contains("--espera") && !args.Contains("--fotos"))
             {
                 _single?.ReleaseMutex(); _single?.Dispose(); _single = null;
-                if (Elevation.RestartAsAdmin("--pagina " + (Arg("--pagina") ?? "inicio"))) { Shutdown(); return; }
+                if (Elevation.RestartAsAdmin("--pagina " + (Arg("--pagina") ?? "inicio") + BenchFlag)) { Shutdown(); return; }
                 BecomeSingle(true); // a pessoa cancelou o aviso: segue no modo comum
             }
 
@@ -107,7 +111,7 @@ namespace CMOptimizer
             _background = new Background();
             _background.Start();
             if (quiet) System.Threading.Tasks.Task.Delay(TimeSpan.FromMinutes(1)).ContinueWith(_ => Dispatcher.BeginInvoke(new Action(Slim)));
-            else ShowShell(Arg("--pagina") is { } page && page != "inicio" ? page : null); // no início, a apresentação pode entrar na frente
+            else ShowShell(Views.BenchPage.Enabled ? "bancada" : Arg("--pagina") is { } page && page != "inicio" ? page : null); // no início, a apresentação pode entrar na frente
             _ = KeepUpdated(Arg("--atualizado"), args.Contains("--versao-desfeita"));
         }
 
@@ -163,7 +167,7 @@ namespace CMOptimizer
         internal void RestartUpdated()
         {
             var version = AppServices.Current.Updater.Found?.Version;
-            var args = (Shell == null ? "--bandeja" : "--pagina " + Shell.Address) + " --comum --atualizado " + AppPaths.Version;
+            var args = (Shell == null ? "--bandeja" : "--pagina " + Shell.Address) + BenchFlag + " --comum --atualizado " + AppPaths.Version;
             AppSettings.Current.Save();
             _background?.Dispose();
             Shell?.Hide();
@@ -270,7 +274,7 @@ namespace CMOptimizer
             if (Shell == null)
             {
                 // Quem abre com o Windows abre no modo comum; a escolha de ser sempre administrador vale ao mostrar a janela.
-                if (AppSettings.Current.AlwaysAdmin && !Elevation.IsAdmin && !_asked && Elevation.RestartAsAdmin("--pagina " + (page ?? "inicio"))) { Quit(); return; }
+                if (AppSettings.Current.AlwaysAdmin && !Elevation.IsAdmin && !_asked && Elevation.RestartAsAdmin("--pagina " + (page ?? "inicio") + BenchFlag)) { Quit(); return; }
                 Shell = new MainWindow();
                 Shell.Closed += (_, _) => { Shell = null; _asked = false; Slim(); };
                 Shell.Show();

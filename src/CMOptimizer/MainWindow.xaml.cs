@@ -36,6 +36,8 @@ namespace CMOptimizer
             SiteLink.Content = Compuword.SiteName;
             RailSite.ToolTip = Compuword.SiteName;
             AdminButton.Visibility = RailAdmin.Visibility = Elevation.IsAdmin ? Visibility.Collapsed : Visibility.Visible;
+            // A Bancada é dos técnicos: sem --bancada, o item sai dos menus e o endereço fica desconhecido.
+            if (!BenchPage.Enabled) { Nav.Children.Remove(NavBench); RailTop.Children.Remove(RailBench); }
             _toast.Tick += (_, _) => { _toast.Stop(); ToastBox.Visibility = Visibility.Collapsed; };
             SourceInitialized += (_, _) =>
             {
@@ -160,6 +162,7 @@ namespace CMOptimizer
             "reparo" => new RepairPage(),
             "ferramentas" => new ToolsPage(),
             "suporte" => new SupportPage(),
+            "bancada" => new BenchPage(),
             _ => new SettingsPage()
         };
 
@@ -345,7 +348,7 @@ namespace CMOptimizer
         {
             KeepSize();
             AppSettings.Current.Save();
-            if (Elevation.RestartAsAdmin("--pagina " + page)) App.Current.Quit();
+            if (Elevation.RestartAsAdmin("--pagina " + page + App.BenchFlag)) App.Current.Quit();
             else Toast("O CMOptimizer continua no modo comum.", "info.fill", "Info");
         }
 

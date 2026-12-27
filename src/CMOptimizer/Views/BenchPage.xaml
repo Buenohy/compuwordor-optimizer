@@ -1,0 +1,22 @@
+<v:PageBase x:Class="CMOptimizer.Views.BenchPage"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:v="clr-namespace:CMOptimizer.Views"
+            xmlns:c="clr-namespace:CMOptimizer.Controls">
+    <Grid Margin="{DynamicResource PageSide}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+        <c:Split Margin="{DynamicResource HeadPad}">
+            <c:PageHeader x:Name="Head" Title="Bancada" Description="Os testes técnicos do atendimento, na ordem: prepare o PC, rode a corrida e envie o resultado ao GLPI." />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                <TextBlock x:Name="StartedText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button x:Name="NewButton" Content="Novo atendimento" Click="NewClick" ToolTip="Zera o quadro de etapas para o próximo PC. O que já foi medido continua gravado." />
+            </StackPanel>
+        </c:Split>
+        <c:StepStrip x:Name="StepsBar" Grid.Row="1" Margin="{DynamicResource InnerSide}" />
+        <Grid x:Name="TabHost" Grid.Row="2" />
+    </Grid>
+</v:PageBase>

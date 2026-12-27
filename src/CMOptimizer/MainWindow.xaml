@@ -73,6 +73,7 @@
                         <RadioButton Style="{StaticResource NavItem}" c:Ui.Icon="wrench" Content="Reparo" CommandParameter="reparo" Checked="NavChecked" />
                         <RadioButton Style="{StaticResource NavItem}" c:Ui.Icon="floppy-disk" Content="Backups" CommandParameter="backups" Checked="NavChecked" ToolTip="Pontos de restauração e o registro do que mudou" />
                         <RadioButton Style="{StaticResource NavItem}" c:Ui.Icon="toolbox" Content="Ferramentas" CommandParameter="ferramentas" Checked="NavChecked" Margin="8,7,8,0" />
+                        <RadioButton x:Name="NavBench" Style="{StaticResource NavItem}" c:Ui.Icon="list-checks" Content="Bancada" CommandParameter="bancada" Checked="NavChecked" ToolTip="Os testes técnicos do atendimento, na ordem" />
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -97,6 +98,7 @@
                         <RadioButton Style="{StaticResource RailItem}" c:Ui.Icon="sliders-horizontal" Content="Ajustes" CommandParameter="windows" Click="RailClick" />
                         <RadioButton Style="{StaticResource RailItem}" c:Ui.Icon="wrench" Content="Reparo" CommandParameter="consertos" Click="RailClick" />
                         <RadioButton Style="{StaticResource RailItem}" c:Ui.Icon="toolbox" Content="Ferramentas" CommandParameter="ferramentas" Click="RailClick" />
+                        <RadioButton x:Name="RailBench" Style="{StaticResource RailItem}" c:Ui.Icon="list-checks" Content="Bancada" CommandParameter="bancada" Click="RailClick" />
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
