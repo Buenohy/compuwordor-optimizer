@@ -494,5 +494,31 @@ namespace CMOptimizer.Core
 
         internal static readonly Guid DownloadsFolder = new("374DE290-123F-4565-9164-39C4925E467B");
         internal static readonly Guid ScreenshotsFolder = new("B7BEDE81-DF94-4682-A7D8-57A52620B86F");
+
+        // ---------- compartilhamentos de rede ----------
+
+        /// <summary>O PC já tem conexão com esse servidor usando outra conta: o Windows só aceita uma por vez.</summary>
+        internal const int ERROR_SESSION_CREDENTIAL_CONFLICT = 1219;
+        internal const int ERROR_LOGON_FAILURE = 1326, ERROR_NET_ACCESS_DENIED = 5, ERROR_BAD_NETPATH = 53,
+            ERROR_BAD_NET_NAME = 67, ERROR_NO_NETWORK = 1222, ERROR_NOT_CONNECTED = 2250;
+
+        internal const uint RESOURCETYPE_DISK = 1;
+        /// <summary>Conexão que o Windows não guarda nem refaz ao entrar de novo: some ao desconectar.</summary>
+        internal const uint CONNECT_TEMPORARY = 4;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct NETRESOURCE
+        {
+            public uint dwScope, dwType, dwDisplayType, dwUsage;
+            public string? lpLocalName;
+            public string lpRemoteName;
+            public string? lpComment, lpProvider;
+        }
+
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode)]
+        internal static extern int WNetAddConnection2(ref NETRESOURCE resource, string? password, string? user, uint flags);
+
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode)]
+        internal static extern int WNetCancelConnection2(string name, uint flags, [MarshalAs(UnmanagedType.Bool)] bool force);
     }
 }

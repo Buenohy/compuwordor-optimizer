@@ -1,0 +1,456 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Runtime.Serialization;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using CMOptimizer.Core;
+
+namespace CMOptimizer.Services
+{
+    public enum GlpiProblem { BadLogin, NoRights, NotFound, Offline, Other }
+
+    public sealed class GlpiException : Exception
+    {
+        public GlpiProblem Problem { get; }
+        public GlpiException(GlpiProblem problem, string message, Exception? inner = null) : base(message, inner) { Problem = problem; }
+    }
+
+    public sealed class GlpiComputer
+    {
+        public int Id { get; internal set; }
+        public string Name { get; internal set; } = "";
+        public string Serial { get; internal set; } = "";
+        public string Uuid { get; internal set; } = "";
+    }
+
+    public sealed class GlpiUser
+    {
+        public int Id { get; internal set; }
+        public string Login { get; internal set; } = "";
+        /// <summary>Sobrenome e nome, como o GLPI mostra; sem eles, o login.</summary>
+        public string Name { get; internal set; } = "";
+    }
+
+    /// <summary>Um teste de TAG de uma regra: "é" (exato) ou "contém", sempre sem diferenciar maiúsculas.</summary>
+    public sealed class TagTest
+    {
+        public string Pattern { get; internal set; } = "";
+        public bool Exact { get; internal set; }
+        internal bool Matches(string tag) => Exact
+            ? tag.Trim().Equals(Pattern, StringComparison.OrdinalIgnoreCase)
+            : tag.IndexOf(Pattern, StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    /// <summary>Uma regra de importação TAG → entidade, na ordem em que o GLPI as avalia.</summary>
+    public sealed class TagRoute
+    {
+        public string Rule { get; internal set; } = "";
+        public int Ranking { get; internal set; }
+        public List<TagTest> Tests { get; internal set; } = new();
+        public int EntityId { get; internal set; }
+        /// <summary>Caminho completo, como "Entidade raiz > Assistência Técnica > OS".</summary>
+        public string Entity { get; internal set; } = "";
+        /// <summary>O que mostrar na lista de escolha: o padrão da TAG (ou os padrões, quando a regra pede mais de um).</summary>
+        public string Tag => string.Join(" + ", Tests.Select(t => t.Pattern));
+        public bool Matches(string tag) => Tests.Count > 0 && Tests.All(t => t.Matches(tag.Trim()));
+    }
+
+    /// <summary>
+    /// Sessão na API REST do GLPI (apirest.php). Abre com usuário e senha — nada de token gravado no app —
+    /// e avisa o servidor ao fechar. Só o token da sessão fica na memória, e some com ela.
+    /// </summary>
+    public sealed class GlpiSession : IDisposable
+    {
+        private readonly HttpClient _http;
+        private readonly string _server;
+        private bool _closed;
+
+        private GlpiSession(HttpClient http, string server) { _http = http; _server = server; }
+
+        // Opções de busca padrão do GLPI (conferir no 11.0.14): Computador 1 nome, 2 id, 5 série, 47 UUID;
+        // Usuário 1 login, 2 id, 8 ativo, 9 nome, 34 sobrenome, 20 perfil.
+        private const int ComputerName = 1, ComputerId = 2, ComputerSerial = 5, ComputerUuid = 47;
+        private const int UserLogin = 1, UserId = 2, UserActive = 8, UserFirstName = 9, UserRealName = 34, UserProfile = 20;
+        // Condições das regras do GLPI (classe Rule): 0 = é, 2 = contém.
+        private const int PatternIs = 0, PatternContains = 2;
+
+        /// <param name="server">Endereço do apirest.php, por exemplo https://servidor/apirest.php.</param>
+        /// <param name="appToken">Só quando o cliente de API do GLPI exigir um App-Token.</param>
+        public static async Task<GlpiSession> Open(string server, string user, string password, string? appToken = null, CancellationToken ct = default)
+        {
+            var http = Web.Client(TimeSpan.FromSeconds(30));
+            try
+            {
+                if (appToken is { Length: > 0 }) http.DefaultRequestHeaders.Add("App-Token", appToken);
+                using var ask = new HttpRequestMessage(HttpMethod.Get, Url(server, "initSession"));
+                ask.Headers.Authorization = new AuthenticationHeaderValue("Basic",
+                    Convert.ToBase64String(Encoding.UTF8.GetBytes(user + ":" + password)));
+                HttpResponseMessage r;
+                try { r = await http.SendAsync(ask, ct).ConfigureAwait(false); }
+                catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException)
+                {
+                    throw new GlpiException(GlpiProblem.Offline, "O GLPI não respondeu. Confira a rede e o endereço.", ex);
+                }
+                using (r)
+                {
+                    var text = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    if ((int)r.StatusCode is 401 or 403)
+                        throw new GlpiException(GlpiProblem.BadLogin, "O GLPI recusou o usuário ou a senha. Digite de novo.");
+                    if (!r.IsSuccessStatusCode) throw Unexpected("initSession", (int)r.StatusCode, text);
+                    var token = Json.Read<SessionReply>(text)?.Token;
+                    if (token is not { Length: > 0 }) throw Unexpected("initSession", (int)r.StatusCode, text);
+                    http.DefaultRequestHeaders.Add("Session-Token", token);
+                }
+                Log.Info("GLPI: sessão aberta"); // sem usuário nem senha no registro
+                return new GlpiSession(http, server);
+            }
+            catch
+            {
+                http.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>Encerra a sessão no servidor. O Dispose chama este aviso também, por garantia.</summary>
+        public async Task Close(CancellationToken ct = default)
+        {
+            if (_closed) return;
+            _closed = true;
+            try { (await _http.GetAsync(Url(_server, "killSession"), ct).ConfigureAwait(false)).Dispose(); }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                Log.Warn("GLPI: ao encerrar a sessão: " + ex.GetBaseException().Message);
+            }
+            Log.Info("GLPI: sessão encerrada");
+        }
+
+        public void Dispose()
+        {
+            if (!_closed)
+            {
+                try { Close().Wait(1500); }
+                catch (AggregateException ex) { Log.Warn("GLPI: ao encerrar a sessão: " + ex.GetBaseException().Message); }
+            }
+            _http.Dispose();
+        }
+
+        // ---------- computador ----------
+
+        /// <summary>
+        /// Acha o computador pelo número de série e pelo UUID, a mesma dupla que o GLPI usa para casar inventário.
+        /// Nulo: o inventário ainda não chegou (a tela pede para rodar o agente primeiro).
+        /// </summary>
+        public async Task<GlpiComputer?> FindComputer(string serial, string uuid, CancellationToken ct = default)
+        {
+            var path = "search/Computer?is_deleted=0&range=0-49" +
+                Criterion(0, ComputerSerial, serial) + Criterion(1, ComputerUuid, uuid) +
+                Display(ComputerId, ComputerName, ComputerSerial, ComputerUuid);
+            var rows = Json.Read<ComputerSearch>(await Get(path, ct).ConfigureAwait(false))?.Data ?? new List<ComputerRow>();
+            var found = rows.Select(r => new GlpiComputer { Id = r.Id, Name = r.Name ?? "", Serial = (r.Serial ?? "").Trim(), Uuid = (r.Uuid ?? "").Trim() })
+                .Where(c => c.Serial.Equals(serial.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            return found.FirstOrDefault(c => c.Uuid.Equals(uuid.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? (found.Count == 1 && (found[0].Uuid.Length == 0 || uuid.Trim().Length == 0) ? found[0] : null);
+        }
+
+        /// <summary>
+        /// Atualiza o cadastro: o nome composto da bancada e/ou o Técnico encarregado.
+        /// Editar por aqui cria a trava de campo, então o próximo inventário não desfaz.
+        /// </summary>
+        public async Task UpdateComputer(int id, string? name = null, int? technicianId = null, CancellationToken ct = default)
+        {
+            var values = new List<KeyValuePair<string, object?>>();
+            if (name is { Length: > 0 }) values.Add(new("name", name));
+            if (technicianId is { } tech) values.Add(new("users_id_tech", tech));
+            if (values.Count == 0) return;
+            await Send(HttpMethod.Put, "Computer/" + id, Input(values), ct).ConfigureAwait(false);
+        }
+
+        // ---------- listas que vêm do GLPI ----------
+
+        /// <summary>
+        /// Os técnicos cadastrados, para escolher numa lista em vez de digitar.
+        /// </summary>
+        /// <param name="profile">Nome do perfil que filtra a lista (por exemplo "Technician"); vazio traz todos os ativos.</param>
+        public async Task<List<GlpiUser>> Technicians(string? profile = null, CancellationToken ct = default)
+        {
+            var path = "search/User?range=0-199" + Criterion(0, UserActive, "1") +
+                (profile is { Length: > 0 } ? Criterion(1, UserProfile, profile) : "") +
+                Display(UserId, UserLogin, UserRealName, UserFirstName);
+            var rows = Json.Read<UserSearch>(await Get(path, ct).ConfigureAwait(false))?.Data ?? new List<UserRow>();
+            return rows.Select(r => new GlpiUser
+            {
+                Id = r.Id,
+                Login = r.Login ?? "",
+                Name = (((r.RealName ?? "") + " " + (r.FirstName ?? "")).Trim() is { Length: > 0 } full ? full : r.Login ?? "")
+            }).OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        /// <summary>
+        /// As regras de importação TAG → entidade, na ordem em que o GLPI as avalia (primeira que casa vence).
+        /// Regras desligadas, sem TAG no critério ou com critério que o app não sabe avaliar ficam de fora.
+        /// </summary>
+        public async Task<List<TagRoute>> TagRoutes(CancellationToken ct = default)
+        {
+            var rules = Json.Read<List<RuleRow>>(await Get("RuleImportEntity?range=0-199", ct).ConfigureAwait(false)) ?? new List<RuleRow>();
+            var entities = new Dictionary<int, string>();
+            var routes = new List<TagRoute>();
+            foreach (var rule in rules.Where(r => r.Active == 1).OrderBy(r => r.Ranking))
+            {
+                var criteria = Json.Read<List<CriterionRow>>(await Get($"RuleImportEntity/{rule.Id}/RuleCriteria?range=0-49", ct).ConfigureAwait(false)) ?? new();
+                // Critério que não é TAG (ou condição que não é "é"/"contém") o app não consegue reproduzir: pula a regra.
+                if (criteria.Count == 0 || criteria.Any(c => !"tag".Equals(c.Criteria, StringComparison.OrdinalIgnoreCase)
+                    || c.Condition is not (PatternIs or PatternContains) || c.Pattern is not { Length: > 0 })) continue;
+                var actions = Json.Read<List<ActionRow>>(await Get($"RuleImportEntity/{rule.Id}/RuleAction?range=0-49", ct).ConfigureAwait(false)) ?? new();
+                var entity = actions.FirstOrDefault(a => "entities_id".Equals(a.Field, StringComparison.OrdinalIgnoreCase));
+                if (entity?.Value is not { Length: > 0 } raw || !int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var entityId)) continue;
+                if (!entities.TryGetValue(entityId, out var name))
+                {
+                    name = Json.Read<EntityRow>(await Get("Entity/" + entityId, ct).ConfigureAwait(false))?.CompleteName ?? ("Entidade " + entityId);
+                    entities[entityId] = name;
+                }
+                routes.Add(new TagRoute
+                {
+                    Rule = rule.Name ?? "",
+                    Ranking = rule.Ranking,
+                    EntityId = entityId,
+                    Entity = name,
+                    Tests = criteria.Select(c => new TagTest { Pattern = c.Pattern!.Trim(), Exact = c.Condition == PatternIs }).ToList()
+                });
+            }
+            return routes;
+        }
+
+        /// <summary>A regra que o GLPI aplicaria a essa TAG: a primeira que casa, na ordem. Nula, nenhuma casa.</summary>
+        public static TagRoute? Match(IEnumerable<TagRoute> routes, string tag) => routes.FirstOrDefault(r => r.Matches(tag));
+
+        // ---------- bloco do plugin Fields ----------
+
+        /// <summary>
+        /// Grava os campos da bancada no bloco do plugin Fields do computador: atualiza a linha que existe ou cria a primeira.
+        /// </summary>
+        /// <param name="containerItemtype">O tipo do bloco no GLPI, por exemplo "PluginFieldsComputerbancada".</param>
+        /// <returns>O id da linha do bloco.</returns>
+        public async Task<int> SaveFields(string containerItemtype, int computerId, IEnumerable<KeyValuePair<string, object?>> values, CancellationToken ct = default)
+        {
+            var rows = Json.Read<List<FieldsRow>>(await Get(containerItemtype + "?range=0-999", ct).ConfigureAwait(false)) ?? new List<FieldsRow>();
+            var mine = rows.FirstOrDefault(r => r.ItemsId == computerId);
+            if (mine != null)
+            {
+                await Send(HttpMethod.Put, containerItemtype + "/" + mine.Id, Input(values), ct).ConfigureAwait(false);
+                return mine.Id;
+            }
+            var all = new List<KeyValuePair<string, object?>> { new("items_id", computerId), new("itemtype", "Computer") };
+            all.AddRange(values);
+            var reply = await Send(HttpMethod.Post, containerItemtype, Input(all), ct).ConfigureAwait(false);
+            return Json.Read<IdReply>(reply)?.Id ?? 0;
+        }
+
+        // ---------- documentos (o relatório anexo) ----------
+
+        /// <summary>Sobe um arquivo como Documento do GLPI e devolve o id dele.</summary>
+        public async Task<int> UploadDocument(string title, string fileName, byte[] content, CancellationToken ct = default)
+        {
+            using var form = new MultipartFormDataContent();
+            // O formato que o GLPI espera: o manifesto diz o nome do Documento e lista o arquivo que vem junto.
+            var manifest = "{\"input\":{\"name\":" + Value(title) + ",\"_filename\":[" + Value(fileName) + "]}}";
+            form.Add(new StringContent(manifest, Encoding.UTF8), "uploadManifest");
+            var file = new ByteArrayContent(content);
+            form.Add(file, "filename[0]", fileName);
+            HttpResponseMessage r;
+            try { r = await _http.PostAsync(Url(_server, "Document"), form, ct).ConfigureAwait(false); }
+            catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException)
+            {
+                throw new GlpiException(GlpiProblem.Offline, "O GLPI não respondeu ao receber o relatório. Confira a rede.", ex);
+            }
+            using (r)
+            {
+                var text = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (!r.IsSuccessStatusCode) throw Mapped("Document", (int)r.StatusCode, text);
+                return Json.Read<IdReply>(text)?.Id ?? throw Unexpected("Document", (int)r.StatusCode, text);
+            }
+        }
+
+        /// <summary>Liga um Documento a um item, por exemplo ao Computador ou ao Chamado.</summary>
+        public Task LinkDocument(int documentId, string itemtype, int itemsId, CancellationToken ct = default) =>
+            Send(HttpMethod.Post, "Document_Item", Input(new List<KeyValuePair<string, object?>>
+            {
+                new("documents_id", documentId), new("itemtype", itemtype), new("items_id", itemsId)
+            }), ct);
+
+        // ---------- miolo HTTP ----------
+
+        private static string Url(string server, string path) => server.TrimEnd('/') + "/" + path;
+
+        private static string Criterion(int i, int field, string value) =>
+            $"&criteria[{i}][link]=AND&criteria[{i}][field]={field}&criteria[{i}][searchtype]=contains&criteria[{i}][value]=" + Uri.EscapeDataString(value);
+
+        private static string Display(params int[] fields) =>
+            string.Concat(fields.Select((f, i) => $"&forcedisplay[{i}]={f}"));
+
+        private Task<string> Get(string path, CancellationToken ct) =>
+            Exchange(new HttpRequestMessage(HttpMethod.Get, Url(_server, path)), path, ct);
+
+        private Task<string> Send(HttpMethod method, string path, string json, CancellationToken ct) =>
+            Exchange(new HttpRequestMessage(method, Url(_server, path))
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            }, path, ct);
+
+        /// <summary>Um lugar só para enviar, tratar a rede fora do ar e mapear os erros do GLPI.</summary>
+        private async Task<string> Exchange(HttpRequestMessage ask, string path, CancellationToken ct)
+        {
+            using (ask)
+            {
+                HttpResponseMessage r;
+                try { r = await _http.SendAsync(ask, ct).ConfigureAwait(false); }
+                catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException)
+                {
+                    throw new GlpiException(GlpiProblem.Offline, "O GLPI não respondeu. Confira a rede e o endereço.", ex);
+                }
+                using (r)
+                {
+                    var text = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    if (!r.IsSuccessStatusCode) throw Mapped(path, (int)r.StatusCode, text);
+                    return text;
+                }
+            }
+        }
+
+        private static GlpiException Mapped(string path, int code, string body) => code switch
+        {
+            401 => new GlpiException(GlpiProblem.BadLogin, "A sessão no GLPI acabou. Entre de novo."),
+            403 => new GlpiException(GlpiProblem.NoRights, "A conta não tem direito para isso no GLPI. Confira o perfil da conta da bancada."),
+            404 => new GlpiException(GlpiProblem.NotFound, "O GLPI não achou o que o app pediu. Confira se o plugin Fields e o bloco da bancada existem."),
+            _ => Unexpected(path, code, body)
+        };
+
+        private static GlpiException Unexpected(string path, int code, string body)
+        {
+            Log.Error($"GLPI {path}: {code} {(body.Length > 300 ? body.Substring(0, 300) : body)}");
+            return new GlpiException(GlpiProblem.Other, $"O GLPI respondeu com o erro {code}. O registro do app tem o detalhe.");
+        }
+
+        // ---------- montagem do {"input":{...}} ----------
+
+        /// <summary>Monta o corpo {"input":{...}} dos envios, com números, textos, lógicos e nulos.</summary>
+        internal static string Input(IEnumerable<KeyValuePair<string, object?>> values)
+        {
+            var sb = new StringBuilder("{\"input\":{");
+            bool first = true;
+            foreach (var p in values)
+            {
+                if (!first) sb.Append(',');
+                first = false;
+                sb.Append('"').Append(Escape(p.Key)).Append("\":").Append(Value(p.Value));
+            }
+            return sb.Append("}}").ToString();
+        }
+
+        private static string Value(object? v) => v switch
+        {
+            null => "null",
+            bool b => b ? "true" : "false",
+            sbyte or byte or short or ushort or int or uint or long or ulong => Convert.ToString(v, CultureInfo.InvariantCulture)!,
+            float f => f.ToString("R", CultureInfo.InvariantCulture),
+            double d => d.ToString("R", CultureInfo.InvariantCulture),
+            decimal m => m.ToString(CultureInfo.InvariantCulture),
+            _ => "\"" + Escape(v.ToString() ?? "") + "\""
+        };
+
+        private static string Escape(string s)
+        {
+            var sb = new StringBuilder(s.Length + 8);
+            foreach (var c in s)
+                sb.Append(c switch
+                {
+                    '"' => "\\\"",
+                    '\\' => "\\\\",
+                    '\n' => "\\n",
+                    '\r' => "\\r",
+                    '\t' => "\\t",
+                    < ' ' => "\\u" + ((int)c).ToString("x4", CultureInfo.InvariantCulture),
+                    _ => c.ToString()
+                });
+            return sb.ToString();
+        }
+
+        // ---------- formatos das respostas ----------
+
+        [DataContract] private sealed class SessionReply { [DataMember(Name = "session_token")] public string? Token { get; set; } }
+        [DataContract] private sealed class IdReply { [DataMember(Name = "id")] public int Id { get; set; } }
+
+        [DataContract]
+        private sealed class ComputerSearch
+        {
+            [DataMember(Name = "totalcount")] public int Total { get; set; }
+            [DataMember(Name = "data")] public List<ComputerRow>? Data { get; set; }
+        }
+
+        /// <summary>Na busca, cada campo vem com o número da opção de busca no lugar do nome.</summary>
+        [DataContract]
+        private sealed class ComputerRow
+        {
+            [DataMember(Name = "2")] public int Id { get; set; }
+            [DataMember(Name = "1")] public string? Name { get; set; }
+            [DataMember(Name = "5")] public string? Serial { get; set; }
+            [DataMember(Name = "47")] public string? Uuid { get; set; }
+        }
+
+        [DataContract]
+        private sealed class UserSearch
+        {
+            [DataMember(Name = "data")] public List<UserRow>? Data { get; set; }
+        }
+
+        [DataContract]
+        private sealed class UserRow
+        {
+            [DataMember(Name = "2")] public int Id { get; set; }
+            [DataMember(Name = "1")] public string? Login { get; set; }
+            [DataMember(Name = "34")] public string? RealName { get; set; }
+            [DataMember(Name = "9")] public string? FirstName { get; set; }
+        }
+
+        [DataContract]
+        private sealed class RuleRow
+        {
+            [DataMember(Name = "id")] public int Id { get; set; }
+            [DataMember(Name = "name")] public string? Name { get; set; }
+            [DataMember(Name = "ranking")] public int Ranking { get; set; }
+            [DataMember(Name = "is_active")] public int Active { get; set; }
+        }
+
+        [DataContract]
+        private sealed class CriterionRow
+        {
+            [DataMember(Name = "criteria")] public string? Criteria { get; set; }
+            [DataMember(Name = "condition")] public int Condition { get; set; }
+            [DataMember(Name = "pattern")] public string? Pattern { get; set; }
+        }
+
+        [DataContract]
+        private sealed class ActionRow
+        {
+            [DataMember(Name = "field")] public string? Field { get; set; }
+            [DataMember(Name = "value")] public string? Value { get; set; }
+        }
+
+        [DataContract]
+        private sealed class EntityRow
+        {
+            [DataMember(Name = "completename")] public string? CompleteName { get; set; }
+        }
+
+        [DataContract]
+        private sealed class FieldsRow
+        {
+            [DataMember(Name = "id")] public int Id { get; set; }
+            [DataMember(Name = "items_id")] public int ItemsId { get; set; }
+        }
+    }
+}
