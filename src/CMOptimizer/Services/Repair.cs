@@ -190,11 +190,62 @@ $ok";
         public Func<Action<double?, string?>, CancellationToken, Task<string>> Run { get; internal set; } = (_, _) => Task.FromResult("");
     }
 
+    /// <summary>
+    /// A última corrida de uma ferramenta de reparo (SFC ou DISM), em valores que programa lê.
+    /// A bancada manda isso ao GLPI; a tela continua recebendo a frase de sempre.
+    /// </summary>
+    public sealed class ToolRun
+    {
+        public string Id { get; internal set; } = "";
+        public string Verdict { get; internal set; } = nameof(RepairVerdict.Unknown);
+        public int ExitCode { get; internal set; }
+        public double Seconds { get; internal set; }
+        public string Summary { get; internal set; } = "";
+
+        public RepairVerdict Value => Enum.TryParse<RepairVerdict>(Verdict, out var v) ? v : RepairVerdict.Unknown;
+    }
+
     /// <summary>Consertos do Windows feitos com as ferramentas da própria Microsoft.</summary>
     public static class RepairService
     {
         private static string Tool(string n) => Path.Combine(Runner.System32, n);
         private static Encoding Oem => Encoding.GetEncoding(CultureInfo.InstalledUICulture.TextInfo.OEMCodePage);
+
+        private static readonly object RunsGate = new();
+        private static readonly Dictionary<string, ToolRun> Runs = new();
+
+        /// <summary>O que a última corrida de "sfc" ou "dism" encontrou, ou nulo se ainda não rodou.</summary>
+        public static ToolRun? LastRun(string id) { lock (RunsGate) return Runs.Find(id); }
+
+        internal static void Remember(ToolRun run) { lock (RunsGate) Runs[run.Id] = run; }
+
+        /// <summary>
+        /// Resultado do "sfc /scannow" pela frase final, com os radicais que valem em português, inglês
+        /// e espanhol. A ordem importa: "não conseguiu corrigir" também fala de corrompidos.
+        /// </summary>
+        internal static RepairVerdict ReadScannow(string verdictLine)
+        {
+            bool Any(params string[] words) => words.Any(w => verdictLine.Has(w));
+            if (Any("não encontrou", "did not find", "no encontró")) return RepairVerdict.Healthy;
+            if (Any("não conseguiu", "unable to", "no pudo")) return RepairVerdict.Unrepairable;
+            if (Any("reparou", "repaired", "reparó")) return RepairVerdict.Repaired;
+            if (Any("pendente", "pending", "pendiente")) return RepairVerdict.PendingReboot;
+            if (Any("viola", "corrup", "corromp")) return RepairVerdict.Repairable;
+            return RepairVerdict.Unknown;
+        }
+
+        /// <summary>
+        /// Resultado do "DISM /RestoreHealth" pelo código de saída, porque a saída dele vem no idioma
+        /// do Windows. Código 0 não separa "não havia dano" de "consertou": fica Repaired, que é o que
+        /// importa depois de um reparo.
+        /// </summary>
+        internal static RepairVerdict ReadRestoreHealth(int code) => code switch
+        {
+            0 => RepairVerdict.Repaired,
+            3010 => RepairVerdict.Repaired, // deu certo; falta reiniciar, e a frase da tela já avisa
+            14098 => RepairVerdict.Unrepairable,
+            _ => RepairVerdict.Unknown
+        };
 
         public static List<RepairJob> Jobs(WindowsVersion win)
         {
@@ -213,9 +264,11 @@ $ok";
                 Description = "Confere os arquivos do Windows e troca os danificados (SFC). Leva de 5 a 20 minutos.",
                 Run = async (report, ct) =>
                 {
+                    var clock = Stopwatch.StartNew();
                     // O SFC escreve em UTF-16 quando a saída é capturada.
                     var r = await Runner.Run(Tool("sfc.exe"), "/scannow", l => Percent(l, report), ct, Encoding.Unicode);
                     var result = Verdict(r.Output);
+                    Remember(new ToolRun { Id = "sfc", Verdict = ReadScannow(result).ToString(), ExitCode = r.ExitCode, Seconds = clock.Elapsed.TotalSeconds, Summary = Trim(result) });
                     if (result.Length == 0) result = r.Ok ? "O Windows não informou o resultado." : $"O SFC parou com o código {r.ExitCode}.";
                     return "Verificação concluída. " + Trim(result);
                 }
@@ -226,9 +279,12 @@ $ok";
                 Description = "Baixa da Microsoft as peças que faltam para o Windows se consertar (DISM). Use se o reparo de arquivos não resolver.",
                 Run = async (report, ct) =>
                 {
+                    var clock = Stopwatch.StartNew();
                     var r = await Runner.Run(Tool("Dism.exe"), "/Online /Cleanup-Image /RestoreHealth", l => Percent(l, report), ct, Oem);
+                    var done = "Imagem do Windows em ordem." + (r.ExitCode == 3010 ? " Reinicie o PC para concluir." : "");
+                    Remember(new ToolRun { Id = "dism", Verdict = ReadRestoreHealth(r.ExitCode).ToString(), ExitCode = r.ExitCode, Seconds = clock.Elapsed.TotalSeconds, Summary = r.ExitCode is 0 or 3010 ? done : "O DISM parou com o código " + r.ExitCode + "." });
                     if (r.ExitCode is not (0 or 3010)) throw new InvalidOperationException("O DISM parou com o código " + r.ExitCode + ". Confira a internet e tente de novo.");
-                    return "Imagem do Windows em ordem." + (r.ExitCode == 3010 ? " Reinicie o PC para concluir." : "");
+                    return done;
                 }
             },
             new RepairJob

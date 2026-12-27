@@ -36,6 +36,49 @@ namespace CMOptimizer.Tests
             Assert.That(SystemChecks.ReadSfc(0, string.Concat(text.Select(c => c + "\0")), new List<string>()).Value, Is.EqualTo(expected));
         }
 
+        [TestCase("No component store corruption detected.", 0, RepairVerdict.Healthy)]
+        [TestCase("The component store is repairable.", 0, RepairVerdict.Repairable)]
+        [TestCase("The component store cannot be repaired.", 0, RepairVerdict.Unrepairable)]
+        [TestCase("Error: 14098\r\n\r\nThe component store has been corrupted.", 14098, RepairVerdict.Repairable)]
+        [TestCase("", 0, RepairVerdict.Unknown)]
+        public void Veredito_estruturado_do_DISM(string text, int code, RepairVerdict expected) =>
+            Assert.That(SystemChecks.ReadDism(code, Head + text).VerdictValue, Is.EqualTo(expected));
+
+        [TestCase("A Proteção de Recursos do Windows não encontrou nenhuma violação de integridade.", RepairVerdict.Healthy)]
+        [TestCase("Windows Resource Protection found integrity violations.", RepairVerdict.Repairable)]
+        [TestCase("Há um reparo do sistema pendente, cuja conclusão requer a reinicialização.", RepairVerdict.PendingReboot)]
+        [TestCase("Você deve ser um administrador que executa uma sessão de console para usar o utilitário sfc.", RepairVerdict.Unknown)]
+        public void Veredito_estruturado_do_SFC(string text, RepairVerdict expected) =>
+            Assert.That(SystemChecks.ReadSfc(0, text, new List<string>()).VerdictValue, Is.EqualTo(expected));
+
+        [TestCase("A Proteção de Recursos do Windows não encontrou nenhuma violação de integridade.", RepairVerdict.Healthy)]
+        [TestCase("Windows Resource Protection did not find any integrity violations.", RepairVerdict.Healthy)]
+        [TestCase("A Proteção de Recursos do Windows encontrou arquivos corrompidos e os reparou com êxito.", RepairVerdict.Repaired)]
+        [TestCase("Windows Resource Protection found corrupt files and successfully repaired them.", RepairVerdict.Repaired)]
+        [TestCase("A Proteção de Recursos do Windows encontrou arquivos corrompidos, mas não conseguiu corrigir alguns deles.", RepairVerdict.Unrepairable)]
+        [TestCase("Windows Resource Protection found corrupt files but was unable to fix some of them.", RepairVerdict.Unrepairable)]
+        [TestCase("Protección de recursos de Windows encontró archivos dañados y los reparó correctamente.", RepairVerdict.Repaired)]
+        [TestCase("Há um reparo do sistema pendente, cuja conclusão requer a reinicialização.", RepairVerdict.PendingReboot)]
+        [TestCase("A Proteção de Recursos do Windows não pôde executar a operação solicitada.", RepairVerdict.Unknown)]
+        public void Veredito_do_scannow_em_cada_idioma(string line, RepairVerdict expected) =>
+            Assert.That(RepairService.ReadScannow(line), Is.EqualTo(expected));
+
+        [TestCase(0, RepairVerdict.Repaired)]
+        [TestCase(3010, RepairVerdict.Repaired)]
+        [TestCase(14098, RepairVerdict.Unrepairable)]
+        [TestCase(87, RepairVerdict.Unknown)]
+        [TestCase(740, RepairVerdict.Unknown)]
+        public void Veredito_do_RestoreHealth_sai_do_codigo(int code, RepairVerdict expected) =>
+            Assert.That(RepairService.ReadRestoreHealth(code), Is.EqualTo(expected));
+
+        [Test]
+        public void Verificacao_guarda_codigo_e_veredito_para_a_bancada()
+        {
+            var o = SystemChecks.ReadDism(0, Head + "The component store is repairable.");
+            Assert.That(o.VerdictValue, Is.EqualTo(RepairVerdict.Repairable));
+            Assert.That(CheckOutcome.Of(Level.Ok, "x").VerdictValue, Is.EqualTo(RepairVerdict.Unknown), "sem veredito explícito fica Unknown");
+        }
+
         [Test]
         public void Registro_do_SFC_diz_quais_arquivos()
         {

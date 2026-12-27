@@ -11,6 +11,26 @@ using CMOptimizer.Core;
 
 namespace CMOptimizer.Services
 {
+    /// <summary>
+    /// O que o DISM ou o SFC disseram, num valor que programa lê: a bancada manda isso ao GLPI,
+    /// enquanto o Level continua sendo a cor para a tela.
+    /// </summary>
+    public enum RepairVerdict
+    {
+        NotRun,
+        /// <summary>Nenhum dano.</summary>
+        Healthy,
+        /// <summary>Há danos e o Windows consegue (ou conseguiria) se consertar.</summary>
+        Repairable,
+        /// <summary>Havia danos e o reparo os corrigiu.</summary>
+        Repaired,
+        /// <summary>Danos que as ferramentas não corrigem: o caminho é reinstalar por cima.</summary>
+        Unrepairable,
+        /// <summary>Há um reparo esperando o PC reiniciar.</summary>
+        PendingReboot,
+        Unknown
+    }
+
     /// <summary>O que uma verificação encontrou. Fica guardado para a pessoa ver de novo depois.</summary>
     public sealed class CheckOutcome
     {
@@ -21,11 +41,17 @@ namespace CMOptimizer.Services
         /// <summary>O que a ferramenta da Microsoft escreveu, sem as linhas de porcentagem.</summary>
         public string Output { get; set; } = "";
         public List<string> Files { get; set; } = new();
+        /// <summary>Resultado em valor de programa (ver <see cref="RepairVerdict"/>).</summary>
+        public string Verdict { get; set; } = nameof(RepairVerdict.Unknown);
+        public int ExitCode { get; set; }
+        public double Seconds { get; set; }
 
         public Level Value => (Level)Enum.Parse(typeof(Level), Level);
+        public RepairVerdict VerdictValue => Enum.TryParse<RepairVerdict>(Verdict, out var v) ? v : RepairVerdict.Unknown;
         public DateTime Date => DateTime.TryParse(When, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d.ToLocalTime() : DateTime.MinValue;
 
-        internal static CheckOutcome Of(Level level, string text) => new() { Level = level.ToString(), Text = text };
+        internal static CheckOutcome Of(Level level, string text, RepairVerdict verdict = RepairVerdict.Unknown) =>
+            new() { Level = level.ToString(), Text = text, Verdict = verdict.ToString() };
     }
 
     public sealed class SystemCheck
@@ -78,23 +104,26 @@ namespace CMOptimizer.Services
 
         private static async Task<CheckOutcome> Dism(string mode, Action<double?, string?> report, CancellationToken ct)
         {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             // Com /English a resposta tem o mesmo texto em qualquer idioma do Windows, e dá para ler sem errar.
             var r = await Runner.Run(Tool("Dism.exe"), "/English /Online /Cleanup-Image " + mode, l => report(RepairService.ParsePercent(l), l), ct, Encoding.GetEncoding(CultureInfo.InstalledUICulture.TextInfo.OEMCodePage));
             var o = ReadDism(r.ExitCode, r.Output);
             o.Output = Tidy(r.Output + r.Error);
+            o.ExitCode = r.ExitCode;
+            o.Seconds = clock.Elapsed.TotalSeconds;
             return o;
         }
 
         internal static CheckOutcome ReadDism(int code, string output)
         {
-            if (output.Has("No component store corruption detected")) return CheckOutcome.Of(Level.Ok, "Nenhum dano encontrado");
+            if (output.Has("No component store corruption detected")) return CheckOutcome.Of(Level.Ok, "Nenhum dano encontrado", RepairVerdict.Healthy);
             if (output.Has("cannot be repaired") || output.Has("not repairable"))
-                return CheckOutcome.Of(Level.Critical, "Há danos que o DISM não consegue consertar. O caminho é reinstalar o Windows por cima, mantendo os arquivos");
-            if (output.Has("is repairable")) return CheckOutcome.Of(Level.Attention, "Há danos, e o Windows consegue se consertar");
+                return CheckOutcome.Of(Level.Critical, "Há danos que o DISM não consegue consertar. O caminho é reinstalar o Windows por cima, mantendo os arquivos", RepairVerdict.Unrepairable);
+            if (output.Has("is repairable")) return CheckOutcome.Of(Level.Attention, "Há danos, e o Windows consegue se consertar", RepairVerdict.Repairable);
             return code switch
             {
                 740 => CheckOutcome.Of(Level.Unknown, "O DISM precisa de administrador"),
-                14098 => CheckOutcome.Of(Level.Attention, "Os componentes do Windows estão danificados"),
+                14098 => CheckOutcome.Of(Level.Attention, "Os componentes do Windows estão danificados", RepairVerdict.Repairable),
                 0 => CheckOutcome.Of(Level.Unknown, "O DISM terminou sem dizer o resultado. Veja a saída"),
                 _ => CheckOutcome.Of(Level.Unknown, $"O DISM parou com o código {code}. Veja a saída")
             };
@@ -108,12 +137,15 @@ namespace CMOptimizer.Services
             long start = 0;
             try { if (File.Exists(log)) start = new FileInfo(log).Length; } catch (IOException) { }
 
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             // O SFC escreve em UTF-16 quando a saída é capturada.
             var r = await Runner.Run(Tool("sfc.exe"), "/verifyonly", l => { var t = l.Replace("\0", ""); report(RepairService.ParsePercent(t), t); }, ct, Encoding.Unicode);
             var files = await Task.Run(() => DamagedFiles(Tail(log, start)), ct);
             var o = ReadSfc(r.ExitCode, r.Output, files);
             o.Output = Tidy(r.Output + r.Error);
             if (files.Count > 0) o.Output += "\r\n\r\n" + string.Join("\r\n", files);
+            o.ExitCode = r.ExitCode;
+            o.Seconds = clock.Elapsed.TotalSeconds;
             return o;
         }
 
@@ -123,10 +155,10 @@ namespace CMOptimizer.Services
             var text = RepairService.Verdict(output);
             bool Any(params string[] words) => words.Any(w => text.Has(w));
             CheckOutcome o;
-            if (files.Count == 0 && Any("não encontrou", "did not find", "no encontró")) o = CheckOutcome.Of(Level.Ok, "Nenhum arquivo alterado");
+            if (files.Count == 0 && Any("não encontrou", "did not find", "no encontró")) o = CheckOutcome.Of(Level.Ok, "Nenhum arquivo alterado", RepairVerdict.Healthy);
             else if (files.Count > 0 || Any("viola", "corrup", "corromp"))
-                o = CheckOutcome.Of(Level.Attention, files.Count == 0 ? "Há arquivos do Windows diferentes do original" : Fmt.Count(files.Count, "arquivo do Windows diferente", "arquivos do Windows diferentes") + " do original: " + Names(files));
-            else if (Any("pendente", "pending", "pendiente")) o = CheckOutcome.Of(Level.Attention, "Há um reparo esperando o PC reiniciar. Reinicie e verifique de novo");
+                o = CheckOutcome.Of(Level.Attention, files.Count == 0 ? "Há arquivos do Windows diferentes do original" : Fmt.Count(files.Count, "arquivo do Windows diferente", "arquivos do Windows diferentes") + " do original: " + Names(files), RepairVerdict.Repairable);
+            else if (Any("pendente", "pending", "pendiente")) o = CheckOutcome.Of(Level.Attention, "Há um reparo esperando o PC reiniciar. Reinicie e verifique de novo", RepairVerdict.PendingReboot);
             else o = CheckOutcome.Of(Level.Unknown, text.Length > 0 ? text.TrimEnd('.') : $"O SFC parou com o código {code}");
             o.Files = files;
             return o;
