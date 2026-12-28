@@ -396,12 +396,13 @@ Consulta, não etapa: pode rodar a qualquer momento e não participa do gate ver
 
 ## 15. O que muda no GLPI (lado servidor)
 
-- **4 campos novos no bloco Bancada** (decidido 28/12), todos únicos (sem par entrada/saída): rótulos
+- **6 campos novos no bloco Bancada** (decidido 28/12), todos únicos (sem par entrada/saída): rótulos
   "Bancada bateria desgaste" (número), "Bancada bateria ciclos" (número), "Bancada notebook checklist" (texto),
-  "Bancada portas" (texto). Nomes internos esperados pela regra do plugin (minúsculas, sem acento, corta o "s"
-  final, sufixo `field`): `bancadabateriadesgastefield`, `bancadabateriaciclofield`,
-  `bancadanotebookchecklistfield`, `bancadaportafield` — **confirmar lendo de volta pela API na criação**, como
-  em 27/12. Total: 24 → 28 campos.
+  "Bancada portas" (texto), "Bancada bitlocker" (texto — seção 17), "Bancada backup" (texto — seção 18).
+  Nomes internos esperados pela regra do plugin (minúsculas, sem acento, corta o "s" final, sufixo `field`):
+  `bancadabateriadesgastefield`, `bancadabateriaciclofield`, `bancadanotebookchecklistfield`,
+  `bancadaportafield`, `bancadabitlockerfield`, `bancadabackupfield` — **confirmar lendo de volta pela API na
+  criação**, como em 27/12. Total: 24 → 30 campos.
 - Os textos de resumo carregam as observações do técnico de forma curta ("12 OK, 1 defeito: alto-falante E
   chiando"); o detalhe completo (com todas as observações) segue no anexo.
 - A ficha (modelo Conta Azul + checklist) entra no **mesmo HTML anexo** da corrida — nenhum documento novo.
@@ -409,9 +410,10 @@ Consulta, não etapa: pode rodar a qualquer momento e não participa do gate ver
 
 ## 16. Abas, dados e ondas da parte 2
 
-**Ordem das abas** (5 atuais + 4): 1 Winget → 2 Agente GLPI → 3 Servidor → **4 Ficha** → **5 Portas** →
-**6 Notebook** (só em notebook) → 7 Corrida → 8 Relatório, com **Logs** ao lado como aba de consulta (estado
-"opcional" no quadro de cores). Nenhuma aba existente some.
+**Ordem das abas** (5 atuais + 6): 1 Winget → 2 Agente GLPI → 3 Servidor → **4 Ficha** → **5 BitLocker** →
+**6 Backup** → **7 Portas** → **8 Notebook** (só em notebook) → 9 Corrida → 10 Relatório, com **Logs** ao lado
+como aba de consulta (estado "opcional" no quadro de cores). BitLocker vem antes do Backup de propósito: o aviso
+de um alimenta o outro. Nenhuma aba existente some.
 
 **Modelo de dados**: o `BenchReport` ganha as seções `ficha`, `portas`, `notebook` e `logs`; cada item de teste é
 `{ estado: ok | defeito | nao_tem | nao_testado, detalhe (medido pelo app), obs (texto livre do técnico) }`.
@@ -423,6 +425,8 @@ Tudo persiste em `dados\` do kit por atendimento, como o resto.
 |---|---|---|
 | `Services/SpecSheet.cs` | Coleta WMI/registro/ACPI e monta o texto do Conta Azul (desktop e notebook) | WMI |
 | `Services/BatteryInfo.cs` | Leituras da seção 13.1 | WMI |
+| `Services/BitLockerInfo.cs` | Estado por volume + protetores (seção 17) | WMI (MicrosoftVolumeEncryption) |
+| `Services/VhdxBackup.cs` | Pré-checagens + disk2vhd + validação (seção 18) | `Runner` + `FsSession` |
 | `Services/UsbTree.cs` | Enumeração + eventos do guiado USB | IOCTLs |
 | `Services/AudioJacks.cs` | Jacks, presence detect, tons E/D | Core Audio (COM) |
 | `Services/VideoOutputs.cs` | Alvos de vídeo + evento de conexão | CCD (user32) |
@@ -433,16 +437,19 @@ Tudo persiste em `dados\` do kit por atendimento, como o resto.
 
 Abas novas em `Views/Bench/`: `SpecTab`, `PortsTab`, `NotebookTab`, `LogsTab` (contrato das abas da parte 1).
 
-**Ondas de implementação** (decidido 28/12):
-- **Onda 4 — Ficha + Logs + Bateria**: aba Ficha completa (manuais + Copiar), aba Logs, bateria no
-  relatório/ficha, os 4 campos no GLPI + envio. Só leituras — risco baixo, valor imediato na OS.
-- **Onda 5 — Portas**: USB guiado, jacks de áudio, saídas de vídeo, RJ45; resumo "Bancada portas" no GLPI.
-- **Onda 6 — Notebook**: tela, câmera, teclado, touchpad, som, microfone, Wi-Fi, Bluetooth; checklist de notebook
+**Ondas de implementação** (28/12, execução autônoma autorizada — uma onda emenda na outra, sem novo OK):
+- **Onda 4 — Ficha + Logs + Bateria + BitLocker**: abas Ficha, Logs e BitLocker; bateria no relatório/ficha;
+  os 6 campos novos no GLPI + envio. Só leituras — risco baixo, valor imediato na OS.
+- **Onda 5 — Backup VHDX**: aba Backup (seção 18) sobre a sessão do `\\fs` da aba Servidor.
+- **Onda 6 — Portas**: USB guiado, jacks de áudio, saídas de vídeo, RJ45; resumo "Bancada portas" no GLPI.
+- **Onda 7 — Notebook**: tela, câmera, teclado, touchpad, som, microfone, Wi-Fi, Bluetooth; checklist de notebook
   completo no Copiar e no GLPI.
 
-**Decisões 28/12**: Wi-Fi com conexão opcional (senha digitada na hora, nunca salva); GLPI = anexo + 4 campos de
-resumo; prioridade Ficha → Portas → Notebook; **observação do técnico em todo item de teste**; câmera só preview
-(nada salvo); estufamento da bateria como item manual de segurança.
+**Decisões 28/12**: Wi-Fi com conexão opcional (senha digitada na hora, nunca salva); GLPI = anexo + 6 campos de
+resumo; prioridade Ficha/BitLocker → Backup → Portas → Notebook; **observação do técnico em todo item de teste**;
+câmera só preview (nada salvo); estufamento da bateria como item manual de segurança; **compatível do Windows 7 ao
+11 com degradação avisada, nunca quebra** (seção 19); BitLocker v1 só leitura, chave de recuperação mostrada sob
+clique e **nunca gravada nem enviada**.
 
 **Validações da parte 2** (checar durante a implementação):
 - [ ] Presence detect dos jacks no Realtek das máquinas reais (`IKsJackDescription2`); sem ele, confirmar o
@@ -452,3 +459,75 @@ resumo; prioridade Ficha → Portas → Notebook; **observação do técnico em 
 - [ ] `BatteryCycleCount` nos notebooks reais (mostrar "—" quando não vier).
 - [ ] Combos Fn → consumer HID variam por fabricante (Dell/Lenovo/Acer) — calibrar a lista.
 - [ ] Velocidade do Wi-Fi reusa o motor de velocidade existente contra o `\\fs` — medir na bancada real.
+- [ ] Flags exatas da linha de comando do disk2vhd (conferir com `-?` na implementação) e progresso pelo
+      crescimento do arquivo.
+- [ ] BitLocker em edição sem o recurso (Win7 Home/Pro): classe ausente → estado "não tem", sem erro.
+
+## 17. Aba BitLocker (pedida 28/12 — desktop e notebook)
+
+Só leitura na v1: diagnóstico e avisos; nenhum comando que mude o estado do volume do cliente.
+
+- Fonte: `Win32_EncryptableVolume` (namespace `root\cimv2\Security\MicrosoftVolumeEncryption`; o app já roda
+  elevado). Por volume: proteção (ligada/desligada), conversão (criptografado por inteiro / em andamento, com %),
+  método (XTS-AES-128…), protetores (TPM, PIN, senha numérica de recuperação, chave USB).
+- Edições sem BitLocker (Win7 que não é Ultimate/Enterprise; Home antigas): a classe/namespace não existe →
+  estado "esta edição do Windows não tem BitLocker", sem erro. A "Criptografia do dispositivo" do 8.1/10/11
+  aparece pela mesma classe.
+- Avisos de bancada quando a proteção está ligada:
+  1. **Backup**: VHDX feito com o volume destravado sai **em claro** — a restauração não terá BitLocker
+     (religar depois, se o cliente usa).
+  2. **Antes de formatar, trocar disco ou mexer na BIOS/TPM**: conferir a chave de recuperação com o cliente.
+     A aba lista os protetores e mostra a senha numérica de recuperação **sob clique**, com botão copiar.
+     **A chave nunca vai ao GLPI, ao relatório nem a arquivo** — segredo não se grava.
+- GLPI: campo "Bancada bitlocker" (texto curto, ex.: `C: ativo (XTS-AES-128, TPM) · D: desligado`); a mesma linha
+  entra na ficha da seção 11.
+- v2 (se for pedido): botão "suspender proteção" (reversível) com confirmação; na v1 a aba só mostra o comando
+  `manage-bde` pronto para copiar.
+
+## 18. Aba Backup (imagem VHDX no servidor — pedida 28/12)
+
+O que hoje é feito na mão antes de intervenção arriscada (imagem do disco do cliente) vira etapa guiada, usando a
+sessão do `\\fs` aberta na aba Servidor — sem pedir senha de novo.
+
+- Ferramenta: **Disk2vhd (Sysinternals)** — imagem a quente via VSS, gera VHDX, roda do Win7 ao 11. A licença
+  Sysinternals permite uso interno mas **proíbe redistribuir**: não entra no repositório; vai em
+  `ferramentas-bancada\` baixada do endereço oficial (download sob demanda, EULA aceita por flag). Como a
+  Sysinternals atualiza binários sem aviso, a conferência é a **assinatura Authenticode da Microsoft** (não SHA
+  fixo — exceção documentada ao padrão PawnIO).
+- Fluxo da aba:
+  1. Pré-checagens: BitLocker (seção 17 — repete o aviso "sai em claro"), VSS saudável, espaço livre no destino
+     ≥ usado × 1,1, estimativa de tempo pela velocidade da rede.
+  2. Destino: `\\fs\...` pela sessão já aberta; pasta padrão configurável no kit; arquivo com a nomenclatura da
+     OS (`os_14181_adriana_DESKTOP-OS15EOH.vhdx`).
+  3. Executa o disk2vhd (volumes do disco do sistema por padrão; seleção manual possível), progresso estimado
+     pelo crescimento do arquivo no destino.
+  4. Valida (código de saída + arquivo existe com tamanho plausível) e registra em relatório, ficha e no campo
+     "Bancada backup" do GLPI (caminho, tamanho, data) — o VHDX em si fica no servidor, nunca no GLPI.
+- Fora da v1: restauração (continua manual), incremental, máquina que não liga (esse é o fluxo de boot da
+  bancada, fora do app).
+
+## 19. Compatibilidade Windows 7 → 11 (regra da parte 2, pedida 28/12)
+
+O portátil já roda do Win7 SP1 (x86/x64, com o .NET 4.8 offline do kit) ao 11. Para as funções novas a regra é
+**degradar com aviso, nunca quebrar**:
+
+| Função | Windows 7 | 8.1 / 10 / 11 |
+|---|---|---|
+| Ficha (WMI/SMBIOS/smartctl), RAM por módulo, discos | OK | OK |
+| UEFI/Legacy | truque do `GetFirmwareEnvironmentVariable` | `GetFirmwareType()` |
+| Chave OEM (ACPI `MSDM`) | tabela normalmente ausente → "—" | OK |
+| Logs (`EventLogReader`) / Bateria (`root\wmi`) | OK | OK |
+| BitLocker | só Ultimate/Enterprise; nas demais, "não tem" | OK (inclui Criptografia do dispositivo) |
+| Backup Disk2vhd (VSS → VHDX) | OK (gera VHDX mesmo no 7) | OK |
+| USB: árvore, portas e velocidade negociada | OK | OK |
+| USB: Type-C / par 2.0+3.x da mesma tomada (`PORT_CONNECTOR_PROPERTIES`) | não existe → contagem simples | OK |
+| Jacks de áudio (`IKsJackDescription`) | OK (Vista+) | OK |
+| Saídas de vídeo (`QueryDisplayConfig`) | OK | OK |
+| Câmera (Media Foundation `SourceReader`) | OK (não usamos o CaptureEngine, que é 8+) | OK |
+| Wi-Fi (`wlanapi`) / Bluetooth (`bthprops`) / RJ45 | OK | OK |
+| Teclado (RawInput) / tela / som / microfone | OK | OK |
+| Touchpad multitoque (`WM_POINTER`) | não existe → testa por eventos de mouse (mover/clique/rolagem) | OK |
+
+Implementação: toda chamada Win8+ fica atrás de uma checagem de capacidade (o export/classe existe?) com o
+caminho degradado ao lado — nunca exceção por versão de Windows. O quadro acima vira teste de revisão manual nas
+máquinas Win7 da bancada (a suíte automática roda no Windows atual).
