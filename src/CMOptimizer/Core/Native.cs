@@ -402,6 +402,8 @@ namespace CMOptimizer.Core
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplaySettingsW")] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool EnumDisplaySettings(string? device, int mode, ref DEVMODE info);
         /// <summary>1: BIOS antiga; 2: UEFI. Existe do Windows 8 em diante.</summary>
         [DllImport("kernel32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool GetFirmwareType(out int type);
+        /// <summary>Copia uma tabela do firmware (ex.: ACPI MSDM, onde fica a chave OEM); devolve o tamanho, 0 quando ela não existe.</summary>
+        [DllImport("kernel32.dll", SetLastError = true)] internal static extern uint GetSystemFirmwareTable(uint provider, uint table, byte[]? buffer, uint size);
 
         // ---------- rede ----------
 

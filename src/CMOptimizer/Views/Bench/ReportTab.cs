@@ -99,7 +99,7 @@ namespace CMOptimizer.Views.Bench
         {
             Directory.CreateDirectory(_ctx.Folder);
             var file = Path.Combine(_ctx.Folder, "relatorio_bancada.html");
-            File.WriteAllText(file, BenchHtml.Render(_ctx.EntryReport, _ctx.ExitReport), new UTF8Encoding(false));
+            File.WriteAllText(file, BenchHtml.Render(_ctx.EntryReport, _ctx.ExitReport, _ctx.Extras), new UTF8Encoding(false));
             Runner.Open(file);
             return Task.CompletedTask;
         });
@@ -120,7 +120,7 @@ namespace CMOptimizer.Views.Bench
                     _ctx.Flow.Fail(BenchFlow.Report, "Envio cancelado: é preciso entrar no GLPI.");
                     return;
                 }
-                var done = await BenchSend.Send(glpi, _ctx.EntryReport, _ctx.ExitReport, _ctx.Ticket);
+                var done = await BenchSend.Send(glpi, _ctx.EntryReport, _ctx.ExitReport, _ctx.Ticket, _ctx.Extras);
                 _ctx.Touch();
                 _ctx.Flow.Finish(BenchFlow.Report);
                 _last = "Enviado às " + DateTime.Now.ToString("HH:mm", Fmt.Culture) + ": computador " +

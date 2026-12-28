@@ -29,7 +29,7 @@ namespace CMOptimizer.Services
     internal static class BenchSend
     {
         public static async Task<BenchSendOutcome> Send(GlpiSession glpi, BenchReport? entry, BenchReport? exit,
-            string ticket, CancellationToken ct = default)
+            string ticket, BenchExtras? extras = null, CancellationToken ct = default)
         {
             var last = exit ?? entry ?? throw new InvalidOperationException("Nenhuma corrida foi feita ainda. Rode a etapa Corrida antes de enviar.");
             var pc = await glpi.FindComputer(last.Computer.Serial, last.Computer.Uuid, ct).ConfigureAwait(false)
@@ -37,7 +37,7 @@ namespace CMOptimizer.Services
                     "O GLPI ainda não tem este computador. Rode a aba Agente GLPI (inventário) e tente de novo.");
 
             // Primeiro os campos, que importam mais; reenvio atualiza a mesma linha, sem duplicar.
-            await glpi.SaveFields(BenchFields.Container, pc.Id, BenchFields.For(entry, exit), ct).ConfigureAwait(false);
+            await glpi.SaveFields(BenchFields.Container, pc.Id, BenchFields.For(entry, exit, extras), ct).ConfigureAwait(false);
 
             string title = "Bancada" + (ticket.Trim().Length > 0 ? " OS " + ticket.Trim() : "") + " — " + last.Computer.Name.Or("computador");
             string baseName = "bancada_" + Safe(ticket.Trim().Length > 0 ? "os" + ticket : last.Computer.Serial).Or("pc") +
@@ -45,7 +45,7 @@ namespace CMOptimizer.Services
 
             var outcome = new BenchSendOutcome { ComputerId = pc.Id, ComputerName = pc.Name };
             outcome.HtmlDocumentId = await glpi.UploadDocument(title, baseName + ".html",
-                Encoding.UTF8.GetBytes(BenchHtml.Render(entry, exit)), ct).ConfigureAwait(false);
+                Encoding.UTF8.GetBytes(BenchHtml.Render(entry, exit, extras)), ct).ConfigureAwait(false);
             await glpi.LinkDocument(outcome.HtmlDocumentId, "Computer", pc.Id, ct).ConfigureAwait(false);
             outcome.JsonDocumentId = await glpi.UploadDocument(title + " (dados)", baseName + ".json",
                 Encoding.UTF8.GetBytes(Combined(entry, exit)), ct).ConfigureAwait(false);

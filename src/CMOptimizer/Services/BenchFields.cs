@@ -8,18 +8,18 @@ using CMOptimizer.Core;
 namespace CMOptimizer.Services
 {
     /// <summary>
-    /// Traduz os relatórios de entrada e saída para os 24 campos do bloco "Bancada" do plugin Fields
-    /// (seção 5.2 da ARQUITETURA-BANCADA.md). Com mais de um disco, os campos levam o pior; o detalhe
-    /// por disco fica no relatório anexo. Fase sem relatório manda nulo, para limpar o que sobrou de
-    /// um atendimento anterior do mesmo computador.
+    /// Traduz os relatórios de entrada e saída para os 30 campos do bloco "Bancada" do plugin Fields
+    /// (seções 5.2 e 15 da ARQUITETURA-BANCADA.md). Com mais de um disco, os campos levam o pior; o
+    /// detalhe por disco fica no relatório anexo. Fase sem relatório (e extra sem dado) manda nulo,
+    /// para limpar o que sobrou de um atendimento anterior do mesmo computador.
     /// </summary>
     internal static class BenchFields
     {
         /// <summary>O nome interno do bloco "Bancada" no plugin Fields (gerado do rótulo na criação).</summary>
         public const string Container = "bancada";
 
-        /// <summary>Monta os valores do bloco. A ordem é a da seção 5.2, estável para os testes.</summary>
-        public static List<KeyValuePair<string, object?>> For(BenchReport? entry, BenchReport? exit, BenchLimits? limits = null)
+        /// <summary>Monta os valores do bloco. A ordem é a da seção 5.2 + os únicos da parte 2, estável para os testes.</summary>
+        public static List<KeyValuePair<string, object?>> For(BenchReport? entry, BenchReport? exit, BenchExtras? extras = null, BenchLimits? limits = null)
         {
             limits ??= new BenchLimits();
             var values = new List<KeyValuePair<string, object?>>();
@@ -43,6 +43,13 @@ namespace CMOptimizer.Services
             var last = exit ?? entry;
             values.Add(new("bancadatecnicofield", last?.Technician ?? ""));
             values.Add(new("bancadaobservacoefield", Notes(entry, exit)));
+            // Os únicos da parte 2 (criados no GLPI em 28/12): bateria, checklist, portas, BitLocker e backup.
+            values.Add(new("bancadabateriadesgastefield", extras?.BatteryWearPct));
+            values.Add(new("bancadabateriaciclofield", extras?.BatteryCycles));
+            values.Add(new("bancadanotebookchecklistfield", extras?.NotebookText));
+            values.Add(new("bancadaportafield", extras?.Ports));
+            values.Add(new("bancadabitlockerfield", extras?.BitLocker));
+            values.Add(new("bancadabackupfield", extras?.Backup));
             return values;
         }
 

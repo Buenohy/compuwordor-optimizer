@@ -440,6 +440,13 @@ Abas novas em `Views/Bench/`: `SpecTab`, `PortsTab`, `NotebookTab`, `LogsTab` (c
 **Ondas de implementação** (28/12, execução autônoma autorizada — uma onda emenda na outra, sem novo OK):
 - **Onda 4 — Ficha + Logs + Bateria + BitLocker**: abas Ficha, Logs e BitLocker; bateria no relatório/ficha;
   os 6 campos novos no GLPI + envio. Só leituras — risco baixo, valor imediato na OS.
+  **ENTREGUE 28/12**: lado GLPI primeiro (backup `pre_campos.sql.gz` no servidor + cópia local; campos ids 41–46
+  criados pela API admin com os nomes exatos da seção 15; classes geradas inalteradas apps-1 = apps-2; E2E provado
+  num computador de teste com os 6 valores no banco e expurgo limpo). No app: `SpecSheet`/`BatteryInfo`/
+  `BitLockerInfo`/`EventLogScan` + `BenchExtras` (extras.json por atendimento, some no Reset), abas Ficha/
+  BitLocker/Logs no quadro (Logs = etapa opcional), `SmartCtl.WrittenBytes` (NVMe exato ×512000; SATA attr 241
+  aproximado), envio com 30 campos e HTML com seções Atendimento/Ficha/Checklist. Suíte: 607 testes, falhas só
+  as ambientais conhecidas.
 - **Onda 5 — Backup VHDX**: aba Backup (seção 18) sobre a sessão do `\\fs` da aba Servidor.
 - **Onda 6 — Portas**: USB guiado, jacks de áudio, saídas de vídeo, RJ45; resumo "Bancada portas" no GLPI.
 - **Onda 7 — Notebook**: tela, câmera, teclado, touchpad, som, microfone, Wi-Fi, Bluetooth; checklist de notebook
@@ -456,12 +463,15 @@ clique e **nunca gravada nem enviada**.
       rebaixamento para confirmação manual.
 - [ ] `IOCTL_USB_GET_PORT_CONNECTOR_PROPERTIES` não existe no Win7 — degradar para contagem simples sem Type-C.
 - [ ] Alvos de vídeo fantasmas por driver (NVIDIA/AMD/Intel) — confirmar que o guiado filtra bem.
-- [ ] `BatteryCycleCount` nos notebooks reais (mostrar "—" quando não vier).
 - [ ] Combos Fn → consumer HID variam por fabricante (Dell/Lenovo/Acer) — calibrar a lista.
 - [ ] Velocidade do Wi-Fi reusa o motor de velocidade existente contra o `\\fs` — medir na bancada real.
 - [ ] Flags exatas da linha de comando do disk2vhd (conferir com `-?` na implementação) e progresso pelo
       crescimento do arquivo.
-- [ ] BitLocker em edição sem o recurso (Win7 Home/Pro): classe ausente → estado "não tem", sem erro.
+- [x] BitLocker em edição sem o recurso (Win7 Home/Pro): classe ausente → estado "não tem", sem erro
+      (`BitLockerInfo.Read()` devolve `Supported=false` para namespace/classe inexistente; falta só conferir
+      numa máquina Win7 real da bancada).
+- [ ] `BatteryCycleCount` nos notebooks reais (mostrar "—" quando não vier) — o código já trata nulo; conferir
+      em 2 ou 3 notebooks da bancada.
 
 ## 17. Aba BitLocker (pedida 28/12 — desktop e notebook)
 

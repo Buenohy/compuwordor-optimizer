@@ -182,7 +182,7 @@ namespace CMOptimizer.Services
             if (r.Ram == 0) r.Ram = MemoryInfo.Read().Total;
             r.RamModules = rows.Count;
             r.RamSlots = (int)Wmi.Query(@"root\cimv2", "SELECT MemoryDevices FROM Win32_PhysicalMemoryArray").Sum(x => x.Num("MemoryDevices") ?? 0);
-            r.RamType = rows.Select(x => x.Num("SMBIOSMemoryType")).FirstOrDefault(x => x != null) switch { 24 => "DDR3", 26 => "DDR4", 27 or 28 or 29 or 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
+            r.RamType = DdrWord(rows.Select(x => x.Num("SMBIOSMemoryType")).FirstOrDefault(x => x != null));
             var speeds = rows.Select(x => (int)(x.Num("ConfiguredClockSpeed") ?? x.Num("Speed") ?? 0)).Where(x => x > 0).ToList();
             r.RamSpeed = speeds.Count > 0 ? speeds.Min() : 0;
             var rated = rows.Select(x => Rated(x.Text("PartNumber"))).ToList();
@@ -193,6 +193,10 @@ namespace CMOptimizer.Services
             foreach (var x in rows.Take(8))
                 g.Add(Useful(x.Text("DeviceLocator")).Or("Pente"), Fmt.Whole(x.Num("Capacity") ?? 0) + " " + (Useful(x.Text("Manufacturer")) + " " + Useful(x.Text("PartNumber"))).Trim());
         }
+
+        /// <summary>A geração da memória pelo código SMBIOS do pente; fora do mapa fica vazio.</summary>
+        internal static string DdrWord(long? smbiosType) =>
+            smbiosType switch { 24 => "DDR3", 26 => "DDR4", 27 or 28 or 29 or 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
 
         /// <summary>
         /// A velocidade que o fabricante vende costuma estar no código do pente: CMK64GX5M2B6000C30, F5-6000J3040G32G, KF432C16BB.
@@ -212,13 +216,21 @@ namespace CMOptimizer.Services
 
         private const string VideoClass = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
-        private static void Gpu(PcInfo r, IRegistryStore reg)
-        {
-            var g = Group(r, "Placa de vídeo", "graphics-card");
-            var cards = Wmi.Query(@"root\cimv2", "SELECT Name, AdapterRAM, DriverVersion, DriverDate, PNPDeviceID, CurrentRefreshRate FROM Win32_VideoController")
+        /// <summary>
+        /// As placas de vídeo de verdade (sem adaptadores básicos nem virtuais), com a VRAM corrigida
+        /// pelo Registro, da dedicada para a integrada. A ficha da bancada usa a mesma lista: o que é
+        /// "placa de verdade" é decidido num lugar só.
+        /// </summary>
+        internal static List<(Dictionary<string, object?> Row, string Name, long Bytes)> VideoCards(IRegistryStore reg) =>
+            Wmi.Query(@"root\cimv2", "SELECT Name, AdapterRAM, DriverVersion, DriverDate, PNPDeviceID, CurrentRefreshRate FROM Win32_VideoController")
                 .Where(x => !x.Text("PNPDeviceID").StartsWith("ROOT", StringComparison.OrdinalIgnoreCase) && !x.Text("Name").Has("Basic Display") && !x.Text("Name").Has("Básico de Vídeo"))
                 .Select(x => (Row: x, Name: x.Text("Name").Trim(), Bytes: Math.Max(VideoMemory(reg, x.Text("Name")), x.Num("AdapterRAM") ?? 0)))
                 .OrderByDescending(x => IsOwn(x.Name, x.Bytes)).ThenByDescending(x => x.Bytes).ToList();
+
+        private static void Gpu(PcInfo r, IRegistryStore reg)
+        {
+            var g = Group(r, "Placa de vídeo", "graphics-card");
+            var cards = VideoCards(reg);
             foreach (var (row, name, bytes) in cards)
             {
                 bool own = IsOwn(name, bytes);
@@ -240,7 +252,7 @@ namespace CMOptimizer.Services
         }
 
         /// <summary>O WMI conta no máximo 4 GB; o tamanho de verdade está no Registro.</summary>
-        private static long VideoMemory(IRegistryStore reg, string name)
+        internal static long VideoMemory(IRegistryStore reg, string name)
         {
             foreach (var sub in reg.SubKeys(Hive.LocalMachine, VideoClass))
             {

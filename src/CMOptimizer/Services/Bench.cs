@@ -150,7 +150,7 @@ namespace CMOptimizer.Services
             catch (Exception ex) when (ex is IOException or ArgumentException) { return null; }
         }
 
-        private static List<BenchDrive> RealDrives(int? skip)
+        internal static List<BenchDrive> RealDrives(int? skip)
         {
             var list = new List<BenchDrive>();
             var rows = Wmi.Query(@"root\Microsoft\Windows\Storage", "SELECT DeviceId, FriendlyName, SerialNumber, MediaType, BusType, Size FROM MSFT_PhysicalDisk", out var answered);
@@ -188,20 +188,27 @@ namespace CMOptimizer.Services
         /// Escreve um arquivo temporário num volume do disco e mede o ritmo. WriteThrough para medir o
         /// disco e não o cache; o conteúdo é pseudoaleatório para SSD que comprime não inflar o número.
         /// </summary>
-        internal static double? MeasureWrite(long bytes, int disk, CancellationToken ct)
+        /// <summary>Os volumes prontos (com letra) do disco N. No Windows 7, sem MSFT_Partition, vem vazio.</summary>
+        internal static List<DriveInfo> DiskVolumes(int disk)
         {
-            string? root = null;
+            var list = new List<DriveInfo>();
             foreach (var part in Wmi.Query(@"root\Microsoft\Windows\Storage", $"SELECT DriveLetter FROM MSFT_Partition WHERE DiskNumber = {disk}"))
             {
                 var letter = part.Text("DriveLetter").TrimEnd('\0');
                 if (letter.Length == 0 || !char.IsLetter(letter[0])) continue;
                 try
                 {
-                    var di = new DriveInfo(letter);
-                    if (di.IsReady && di.TotalFreeSpace > bytes + (2L << 30)) { root = di.RootDirectory.FullName; break; }
+                    var di = new DriveInfo(letter.Substring(0, 1));
+                    if (di.IsReady) list.Add(di);
                 }
-                catch (Exception ex) when (ex is IOException or ArgumentException) { }
+                catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { Log.Warn($"Volume {letter} do disco {disk}: {ex.Message}"); }
             }
+            return list;
+        }
+
+        internal static double? MeasureWrite(long bytes, int disk, CancellationToken ct)
+        {
+            var root = DiskVolumes(disk).FirstOrDefault(di => di.TotalFreeSpace > bytes + (2L << 30))?.RootDirectory.FullName;
             if (root == null) return null;
 
             var file = Path.Combine(root, "cmo-bancada-escrita.tmp");
@@ -250,15 +257,8 @@ namespace CMOptimizer.Services
             return count;
         }
 
-        private static double? ReadBatteryWear()
-        {
-            var status = System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus;
-            if ((status & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) != 0 || status == System.Windows.Forms.BatteryChargeStatus.Unknown) return null;
-            var full = Wmi.Query(@"root\wmi", "SELECT FullChargedCapacity FROM BatteryFullChargedCapacity").FirstOrDefault()?.Num("FullChargedCapacity");
-            var design = Wmi.Query(@"root\wmi", "SELECT DesignedCapacity FROM BatteryStaticData").FirstOrDefault()?.Num("DesignedCapacity");
-            if (full is not > 0 || design is not > 0) return null;
-            return Math.Round(Math.Max(0, 100 - 100d * full.Value / design.Value), 1);
-        }
+        // Uma conta só de desgaste no app: a corrida e o campo do GLPI nunca divergem no mesmo envio.
+        private static double? ReadBatteryWear() => BatteryInfo.Read()?.WearPct;
 
         private static async Task<(CheckOutcome?, CheckOutcome?)> RunWindowsChecks(AppServices s, bool deep, DateTime start, CancellationToken ct)
         {

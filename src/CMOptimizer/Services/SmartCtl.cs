@@ -16,6 +16,9 @@ namespace CMOptimizer.Services
         public string Kind { get; set; } = "Disco";
         public int? Hours { get; set; }
         public double? Temp { get; set; }
+        /// <summary>Total gravado na vida do disco, em bytes. No SATA é estimado (atributo 241 × 512).</summary>
+        public long? WrittenBytes { get; set; }
+        public bool WrittenApprox { get; set; }
         public BenchSmart Smart { get; } = new BenchSmart();
         /// <summary>O self-test como o disco o vê agora: ok, falhou, andamento, nao_rodou ou desconhecido.</summary>
         public string SelfTest { get; set; } = "desconhecido";
@@ -87,6 +90,8 @@ namespace CMOptimizer.Services
                 if (log.PercentageUsed is { } used) s.LifeUsedPct = (int)Math.Min(100, Math.Max(0, used));
                 // No NVMe os erros de mídia fazem o papel dos setores incorrigíveis do SATA.
                 s.Uncorrectable = ClampInt(log.MediaErrors);
+                // A norma NVMe conta a escrita em unidades de 1000 blocos de 512 bytes.
+                if (log.DataUnitsWritten is > 0 and < long.MaxValue / 512_000 and var du) d.WrittenBytes = du * 512_000;
             }
             else if (root.Attrs?.Table is { } table)
             {
@@ -99,6 +104,8 @@ namespace CMOptimizer.Services
                 if (d.Hours == null && Raw(9) is > 0 and < 1_000_000 and var hours) d.Hours = (int)hours;
                 // O valor bruto do atributo 194 traz a temperatura no byte baixo (o resto é mínima/máxima).
                 if (d.Temp == null && (Raw(194) & 0xFF) is > 0 and < 125 and var temp) d.Temp = temp;
+                // 241 costuma ser LBAs gravados (setores de 512); alguns fabricantes usam outra unidade, daí "aprox.".
+                if (Raw(241) is > 0 and < long.MaxValue / 512 and var written) { d.WrittenBytes = written * 512; d.WrittenApprox = true; }
                 if (d.Kind == "SSD" && (Norm(231) ?? Norm(202) ?? Norm(177)) is { } left and >= 0 and <= 100)
                     s.LifeUsedPct = 100 - (int)left;
             }
@@ -155,6 +162,7 @@ namespace CMOptimizer.Services
         [DataMember(Name = "critical_warning")] public int? CriticalWarning { get; set; }
         [DataMember(Name = "percentage_used")] public int? PercentageUsed { get; set; }
         [DataMember(Name = "media_errors")] public long? MediaErrors { get; set; }
+        [DataMember(Name = "data_units_written")] public long? DataUnitsWritten { get; set; }
     }
 
     [DataContract] internal sealed class AtaAttrs { [DataMember(Name = "table")] public System.Collections.Generic.List<AtaAttr>? Table { get; set; } }

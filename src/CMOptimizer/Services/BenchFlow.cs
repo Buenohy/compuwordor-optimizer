@@ -13,10 +13,12 @@ namespace CMOptimizer.Services
     {
         public string Id { get; }
         public string Title { get; }
+        /// <summary>Etapa de consulta: pode ficar pendente sem atrapalhar o atendimento (ex.: Logs).</summary>
+        public bool Optional { get; }
         public BenchState State { get; internal set; }
         /// <summary>Por que a etapa falhou, em frase simples. Vazio fora do estado de erro.</summary>
         public string Error { get; internal set; } = "";
-        internal BenchStep(string id, string title) { Id = id; Title = title; }
+        internal BenchStep(string id, string title, bool optional = false) { Id = id; Title = title; Optional = optional; }
     }
 
     /// <summary>
@@ -29,8 +31,11 @@ namespace CMOptimizer.Services
         public const string Winget = "winget";
         public const string Agent = "agente";
         public const string Server = "servidor";
+        public const string Spec = "ficha";
+        public const string BitLocker = "bitlocker";
         public const string Run = "corrida";
         public const string Report = "relatorio";
+        public const string Logs = "logs";
 
         private readonly string? _file;
 
@@ -50,8 +55,12 @@ namespace CMOptimizer.Services
                 new BenchStep(Winget, "Winget"),
                 new BenchStep(Agent, "Agente GLPI"),
                 new BenchStep(Server, "Servidor"),
+                new BenchStep(Spec, "Ficha"),
+                new BenchStep(BitLocker, "BitLocker"),
                 new BenchStep(Run, "Corrida"),
-                new BenchStep(Report, "Relatório")
+                new BenchStep(Report, "Relatório"),
+                // Consulta: rodar é opcional, então ficar cinza não atrapalha o quadro.
+                new BenchStep(Logs, "Logs", optional: true)
             };
             StartedAt = DateTime.Now;
             if (file != null && Json.Load<BenchFlowRecord>(file) is { } saved) Restore(saved);

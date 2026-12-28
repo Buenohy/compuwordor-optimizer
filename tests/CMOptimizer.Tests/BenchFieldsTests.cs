@@ -13,16 +13,44 @@ namespace CMOptimizer.Tests
             values.Single(p => p.Key == key).Value;
 
         [Test]
-        public void Sao_24_campos_no_contrato_da_arquitetura()
+        public void Sao_30_campos_no_contrato_da_arquitetura()
         {
             var values = BenchFields.For(BenchSample.Report(BenchReport.PhaseIn), BenchSample.Report(BenchReport.PhaseOut));
-            Assert.That(values, Has.Count.EqualTo(24));
+            Assert.That(values, Has.Count.EqualTo(30));
             Assert.That(values.Select(p => p.Key), Is.Unique);
             foreach (var pair in new[] { "cputemperaturaociosa", "cputemperaturamaxima", "cpuclocksustentadopct", "gputemperaturamaxima",
                 "discotemperaturamaxima", "discoleiturambs", "discoestado", "dismresultado", "sfcresultado", "veredito", "bancadadata" })
                 Assert.That(values.Select(p => p.Key), Contains.Item(pair + "entradafield").And.Contain(pair + "saidafield"));
             Assert.That(V(values, "bancadatecnicofield"), Is.EqualTo("Bueno Gabriel"));
             Assert.That((string)V(values, "bancadaobservacoefield")!, Does.Contain("Entrada:").And.Contain("Saída:"));
+            foreach (var single in new[] { "bancadabateriadesgastefield", "bancadabateriaciclofield", "bancadanotebookchecklistfield",
+                "bancadaportafield", "bancadabitlockerfield", "bancadabackupfield" })
+                Assert.That(values.Select(p => p.Key), Contains.Item(single), "os únicos da parte 2 sempre vão (nulos limpam)");
+        }
+
+        [Test]
+        public void Extras_preenchem_os_campos_da_parte_2_e_sem_eles_vai_nulo()
+        {
+            var extras = new BenchExtras
+            {
+                BatteryWearPct = 23.5,
+                BatteryCycles = 210,
+                NotebookText = "Tela: OK — com risco no canto",
+                Ports = "USB 6/6 · jacks OK",
+                BitLocker = "C: ativo (XTS-AES-128, TPM)",
+                Backup = @"\\fs\backup\bancada\os_14181.vhdx (120 GB) em 28/12"
+            };
+            var with = BenchFields.For(BenchSample.Report(BenchReport.PhaseIn), null, extras);
+            Assert.That(V(with, "bancadabateriadesgastefield"), Is.EqualTo(23.5));
+            Assert.That(V(with, "bancadabateriaciclofield"), Is.EqualTo(210));
+            Assert.That(V(with, "bancadanotebookchecklistfield"), Is.EqualTo("Tela: OK — com risco no canto"));
+            Assert.That(V(with, "bancadaportafield"), Is.EqualTo("USB 6/6 · jacks OK"));
+            Assert.That(V(with, "bancadabitlockerfield"), Is.EqualTo("C: ativo (XTS-AES-128, TPM)"));
+            Assert.That((string)V(with, "bancadabackupfield")!, Does.Contain("os_14181.vhdx"));
+
+            var without = BenchFields.For(BenchSample.Report(BenchReport.PhaseIn), null);
+            Assert.That(V(without, "bancadabateriadesgastefield"), Is.Null, "sem extra, o campo vai nulo para limpar o anterior");
+            Assert.That(V(without, "bancadabitlockerfield"), Is.Null);
         }
 
         [Test]

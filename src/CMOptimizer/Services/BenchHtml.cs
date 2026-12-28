@@ -13,7 +13,7 @@ namespace CMOptimizer.Services
     /// </summary>
     internal static class BenchHtml
     {
-        public static string Render(BenchReport? entry, BenchReport? exit)
+        public static string Render(BenchReport? entry, BenchReport? exit, BenchExtras? extras = null)
         {
             var last = exit ?? entry;
             var sb = new StringBuilder(16 * 1024);
@@ -72,6 +72,8 @@ namespace CMOptimizer.Services
                 ("Duração da verificação", r => Seconds(r.Windows.DurationS)),
                 ("Resumo", r => r.Windows.Summary.Or("—"))
             });
+
+            ExtrasSections(sb, extras);
 
             sb.Append("<p class=\"foot\">Gerado pelo CMOptimizer").Append(last != null && last.AppVersion.Length > 0 ? " " + Esc(last.AppVersion) : "")
               .Append(" · www.compuword.com.br</p>\n</body>\n</html>\n");
@@ -155,6 +157,32 @@ namespace CMOptimizer.Services
             }
         }
 
+        /// <summary>A parte 2 do atendimento (um valor por atendimento, não por fase): resumos e a ficha da OS.</summary>
+        private static void ExtrasSections(StringBuilder sb, BenchExtras? extras)
+        {
+            if (extras == null) return;
+            var filled = new List<(string Label, string? Value)>
+            {
+                ("Bateria (desgaste)", extras.BatteryWearPct is { } wear ? Num(wear, "%") : null),
+                ("Bateria (ciclos de carga)", extras.BatteryCycles?.ToString(Fmt.Culture)),
+                ("BitLocker", extras.BitLocker),
+                ("Portas e conectores", extras.Ports),
+                ("Backup", extras.Backup),
+                ("Logs do Windows (hardware)", extras.EventsSummary)
+            }.Where(l => l.Value != null).ToList();
+            if (filled.Count > 0)
+            {
+                sb.Append("<h2>Atendimento</h2>\n<table>\n");
+                foreach (var (label, value) in filled)
+                    sb.Append("<tr><th>").Append(Esc(label)).Append("</th><td colspan=\"2\">").Append(Esc(value!)).Append("</td></tr>\n");
+                sb.Append("</table>\n");
+            }
+            if (extras.SpecText is { Length: > 0 } spec)
+                sb.Append("<h2>Ficha técnica</h2>\n<pre>").Append(Esc(spec)).Append("</pre>\n");
+            if (extras.NotebookText is { Length: > 0 } notebook)
+                sb.Append("<h2>Checklist do notebook</h2>\n<pre>").Append(Esc(notebook)).Append("</pre>\n");
+        }
+
         // ---------- tijolos ----------
 
         private static string Key(BenchDisk d) => d.Serial.Length > 0 ? d.Serial : d.Model;
@@ -201,6 +229,7 @@ th, td { border: 1px solid #ddd; padding: 5px 10px; text-align: left; vertical-a
 tr > th:first-child { width: 40%; background: #f6f6f6; font-weight: 600; }
 tr:first-child th { background: #eee; }
 ul { margin: 6px 0; padding-left: 20px; }
+pre { background: #f6f6f6; border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px; font-size: 12px; white-space: pre-wrap; }
 .foot { color: #888; font-size: 12px; margin-top: 28px; border-top: 1px solid #ddd; padding-top: 8px; }
 @media print { body { margin: 0; } .phase { break-inside: avoid; } }
 ";

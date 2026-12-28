@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -55,16 +56,24 @@ namespace CMOptimizer.Views
             var winget = new WingetTab(_ctx);
             var agent = new AgentGlpiTab(_ctx);
             var server = new ServerTab(_ctx);
+            var spec = new SpecTab(_ctx);
+            var bitlocker = new BitLockerTab(_ctx);
             var run = new RunTab(_ctx);
             var report = new ReportTab(_ctx);
-            _tabs = new[]
+            var logs = new LogsTab(_ctx);
+            // A ordem vem de Flow.Steps, a mesma fonte do StepsBar: reordenar etapas não desalinha aba.
+            var byId = new Dictionary<string, (FrameworkElement Content, Action Retry, bool InCard)>
             {
-                BuildTab(_ctx.Flow.Steps[0], winget.Root, winget.Retry, inCard: true),
-                BuildTab(_ctx.Flow.Steps[1], agent.Root, agent.Retry, inCard: true),
-                BuildTab(_ctx.Flow.Steps[2], server.Root, server.Retry, inCard: true),
-                BuildTab(_ctx.Flow.Steps[3], run.Root, run.Retry, inCard: false),
-                BuildTab(_ctx.Flow.Steps[4], report.Root, report.Retry, inCard: true)
+                [BenchFlow.Winget] = (winget.Root, winget.Retry, true),
+                [BenchFlow.Agent] = (agent.Root, agent.Retry, true),
+                [BenchFlow.Server] = (server.Root, server.Retry, true),
+                [BenchFlow.Spec] = (spec.Root, spec.Retry, true),
+                [BenchFlow.BitLocker] = (bitlocker.Root, bitlocker.Retry, true),
+                [BenchFlow.Run] = (run.Root, run.Retry, false),
+                [BenchFlow.Report] = (report.Root, report.Retry, true),
+                [BenchFlow.Logs] = (logs.Root, logs.Retry, true)
             };
+            _tabs = _ctx.Flow.Steps.Select(s => { var t = byId[s.Id]; return BuildTab(s, t.Content, t.Retry, t.InCard); }).ToArray();
             foreach (var t in _tabs) TabHost.Children.Add(t.Root);
             StepsBar.Changed += i => { for (int t = 0; t < _tabs.Length; t++) _tabs[t].Root.Visibility = t == i ? Visibility.Visible : Visibility.Collapsed; };
             // As etapas mudam também fora da linha da tela (corrida, vigias); o desenho fica na linha dela.
@@ -95,7 +104,7 @@ namespace CMOptimizer.Views
                 BenchState.Running => ("clock.fill", "Attention", "Executando agora..."),
                 BenchState.Done => ("check-circle.fill", "Ok", "Concluída."),
                 BenchState.Error => ("x-circle.fill", "Critical", "Terminou com erro."),
-                _ => ("circle", "Text3", "Ainda não executada.")
+                _ => ("circle", "Text3", step.Optional ? "Opcional: rode quando precisar." : "Ainda não executada.")
             };
             int i = _ctx.Flow.IndexOf(step.Id);
             StepsBar.SetState(i, icon, brush, step.State == BenchState.Error ? step.Error : null);
@@ -153,7 +162,10 @@ namespace CMOptimizer.Views
             BenchFlow.Winget => "Confere se o winget existe e funciona neste PC; se não funcionar, garante a instalação antes do agente.",
             BenchFlow.Agent => "Instala ou dispara o GLPI Agent com a TAG escolhida e acerta no GLPI o nome do computador e o técnico encarregado.",
             BenchFlow.Server => "Conecta ao servidor de arquivos com o login do técnico, sem gravar a senha, e desconecta sozinho ao concluir.",
+            BenchFlow.Spec => "Monta a ficha do PC para a ordem de serviço: processador, placas, memória pente a pente, discos com saúde e chave do Windows. Sai pronta para copiar e colar.",
+            BenchFlow.BitLocker => "Mostra quais volumes têm BitLocker e em que estado, antes de formatar, trocar disco ou fazer backup. A chave de recuperação só aparece sob clique e não é gravada.",
             BenchFlow.Run => "Mede o PC ocioso, estressa processador, placa de vídeo e discos, e verifica o Windows com DISM e SFC. Rode na entrada e de novo na saída, para comparar.",
+            BenchFlow.Logs => "Consulta os erros e avisos do Windows e separa o que tem cara de hardware, explicado em bom português. Opcional: ajuda quando o defeito é intermitente.",
             _ => "Mostra o que será enviado e grava o resultado do atendimento no computador correspondente do GLPI."
         };
 

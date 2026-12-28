@@ -38,6 +38,9 @@ namespace CMOptimizer.Services
         public BenchReport? EntryReport { get; private set; }
         public BenchReport? ExitReport { get; private set; }
 
+        /// <summary>Ficha, BitLocker, logs e afins (parte 2): um por atendimento, gravado no kit.</summary>
+        public BenchExtras Extras { get; private set; }
+
         /// <summary>Como abrir a sessão no GLPI (pergunta a credencial ao técnico; nulo = cancelou). A página define.</summary>
         public Func<CancellationToken, Task<GlpiSession?>>? GlpiOpener { get; set; }
         public GlpiSession? GlpiOpen { get; private set; }
@@ -54,6 +57,7 @@ namespace CMOptimizer.Services
             ToolsFolder = toolsFolder;
             EntryReport = LoadReport(BenchReport.PhaseIn);
             ExitReport = LoadReport(BenchReport.PhaseOut);
+            Extras = Json.Load<BenchExtras>(Path.Combine(Folder, "extras.json")) ?? new BenchExtras();
             if (watch)
             {
                 try { _removableKit = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder)) ?? "C:\\").DriveType == DriveType.Removable; }
@@ -99,18 +103,30 @@ namespace CMOptimizer.Services
         public void Keep(BenchReport report)
         {
             if (report.Phase == BenchReport.PhaseOut) ExitReport = report; else EntryReport = report;
+            Save("relatorio_" + report.Phase + ".json", report, "Relatório da bancada");
+        }
+
+        /// <summary>Grava a ficha e companhia no kit (extras.json), para sobreviver a fechar o app.</summary>
+        public void KeepExtras() => Save("extras.json", Extras, "Extras da bancada");
+
+        private void Save<T>(string file, T value, string what)
+        {
             try
             {
                 Directory.CreateDirectory(Folder);
-                Json.Save(Path.Combine(Folder, "relatorio_" + report.Phase + ".json"), report);
+                Json.Save(Path.Combine(Folder, file), value);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Log.Warn("Relatório da bancada não gravado: " + ex.Message);
+                Log.Warn(what + " não gravado: " + ex.Message);
             }
         }
 
-        /// <summary>Novo atendimento: some o que era do PC anterior (quadro, escolhas e relatórios).</summary>
+        /// <summary>
+        /// Novo atendimento: some o que era do PC anterior. A pasta é por atendimento, então a varredura
+        /// leva tudo — relatórios, extras e o HTML gravado pela prévia — sem lista para esquecer de
+        /// atualizar; o quadro novo é regravado pelo Flow.Reset logo em seguida.
+        /// </summary>
         public void Reset()
         {
             EndService("novo atendimento");
@@ -118,11 +134,15 @@ namespace CMOptimizer.Services
             Technician = null;
             Phase = BenchReport.PhaseIn;
             EntryReport = ExitReport = null;
-            foreach (var phase in new[] { BenchReport.PhaseIn, BenchReport.PhaseOut })
+            Extras = new BenchExtras();
+            try
             {
-                try { File.Delete(Path.Combine(Folder, "relatorio_" + phase + ".json")); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Relatório antigo não apagado: " + ex.Message); }
+                if (Directory.Exists(Folder))
+                    foreach (var file in Directory.EnumerateFiles(Folder))
+                        try { File.Delete(file); }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Registro antigo não apagado: " + ex.Message); }
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Pasta do atendimento não varrida: " + ex.Message); }
             Flow.Reset();
         }
 
