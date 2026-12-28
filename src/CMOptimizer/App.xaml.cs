@@ -331,6 +331,13 @@ namespace CMOptimizer
             Shutdown();
         }
 
+        /// <summary>Qualquer caminho de saída passa por aqui: as conexões da bancada caem junto.</summary>
+        protected override void OnExit(ExitEventArgs e)
+        {
+            Views.BenchPage.Shutdown();
+            base.OnExit(e);
+        }
+
         private void OnUiError(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             Log.Error("Erro na tela", e.Exception);

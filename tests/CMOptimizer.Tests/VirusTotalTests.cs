@@ -38,7 +38,8 @@ namespace CMOptimizer.Tests
                 _answer = answer;
                 _listener.Start();
                 Url = "http://127.0.0.1:" + ((IPEndPoint)_listener.LocalEndpoint).Port + "/api/v3";
-                new Thread(() => { try { while (true) { var c = _listener.AcceptTcpClient(); new Thread(() => Talk(c)) { IsBackground = true }.Start(); } } catch (SocketException) { } }) { IsBackground = true }.Start();
+                // Stop() no meio do Accept lança estas três conforme o momento; qualquer uma encerra o laço de boa.
+                new Thread(() => { try { while (true) { var c = _listener.AcceptTcpClient(); new Thread(() => Talk(c)) { IsBackground = true }.Start(); } } catch (SocketException) { } catch (ObjectDisposedException) { } catch (InvalidOperationException) { } }) { IsBackground = true }.Start();
             }
 
             private void Talk(TcpClient client)

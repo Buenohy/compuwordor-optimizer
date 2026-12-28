@@ -6,49 +6,86 @@ using System.Windows.Controls;
 using CMOptimizer.Controls;
 using CMOptimizer.Core;
 using CMOptimizer.Services;
+using CMOptimizer.Views.Bench;
 
 namespace CMOptimizer.Views
 {
     /// <summary>
     /// A página dos técnicos: as etapas do atendimento na ordem do trabalho, com o estado de cada
-    /// uma à vista. Nesta fase as abas são o esqueleto; os serviços de cada etapa entram depois e
-    /// dirigem o quadro pelo <see cref="BenchFlow"/>.
+    /// uma à vista. As abas vivem em Views\Bench e o que elas compartilham, no <see cref="BenchContext"/>.
     /// </summary>
     public partial class BenchPage : PageBase
     {
         /// <summary>O app abriu com --bancada: só assim a página existe no menu.</summary>
         public static bool Enabled { get; set; }
 
-        private readonly BenchFlow _flow;
+        private static BenchContext? _context;
+
+        /// <summary>O atendimento é um só no app: trocar de página não perde corrida, conexões nem escolhas.</summary>
+        internal static BenchContext Context
+        {
+            get
+            {
+                if (_context == null)
+                {
+                    var folder = Path.Combine(AppPaths.Data, "bancada");
+                    _context = new BenchContext(new BenchFlow(Path.Combine(folder, "atendimento.json")),
+                        folder, Path.Combine(AppContext.BaseDirectory, "ferramentas-bancada"))
+                    { GlpiOpener = GlpiLogin.Ask };
+                }
+                return _context;
+            }
+        }
+
+        /// <summary>Na saída do app: derruba GLPI e servidor de arquivos e para os vigias.</summary>
+        internal static void Shutdown()
+        {
+            _context?.Dispose();
+            _context = null;
+        }
+
+        private readonly BenchContext _ctx = Context;
         private readonly TabView[] _tabs;
 
         public BenchPage()
         {
             InitializeComponent();
-            _flow = new BenchFlow(Path.Combine(AppPaths.Data, "bancada", "atendimento.json"));
-            StepsBar.Items = string.Join("|", _flow.Steps.Select(s => s.Title));
-            _tabs = _flow.Steps.Select(BuildTab).ToArray();
+            StepsBar.Items = string.Join("|", _ctx.Flow.Steps.Select(s => s.Title));
+
+            var winget = new WingetTab(_ctx);
+            var agent = new AgentGlpiTab(_ctx);
+            var server = new ServerTab(_ctx);
+            var run = new RunTab(_ctx);
+            var report = new ReportTab(_ctx);
+            _tabs = new[]
+            {
+                BuildTab(_ctx.Flow.Steps[0], winget.Root, winget.Retry, inCard: true),
+                BuildTab(_ctx.Flow.Steps[1], agent.Root, agent.Retry, inCard: true),
+                BuildTab(_ctx.Flow.Steps[2], server.Root, server.Retry, inCard: true),
+                BuildTab(_ctx.Flow.Steps[3], run.Root, run.Retry, inCard: false),
+                BuildTab(_ctx.Flow.Steps[4], report.Root, report.Retry, inCard: true)
+            };
             foreach (var t in _tabs) TabHost.Children.Add(t.Root);
             StepsBar.Changed += i => { for (int t = 0; t < _tabs.Length; t++) _tabs[t].Root.Visibility = t == i ? Visibility.Visible : Visibility.Collapsed; };
-            // Na fase seguinte os serviços avisam de outras linhas; o desenho fica na linha da tela.
-            _flow.Changed += s => { if (Dispatcher.CheckAccess()) Paint(s); else Dispatcher.BeginInvoke(new Action(() => Paint(s))); };
-            foreach (var s in _flow.Steps) Paint(s);
+            // As etapas mudam também fora da linha da tela (corrida, vigias); o desenho fica na linha dela.
+            _ctx.Flow.Changed += s => { if (Dispatcher.CheckAccess()) Paint(s); else Dispatcher.BeginInvoke(new Action(() => Paint(s))); };
+            foreach (var s in _ctx.Flow.Steps) Paint(s);
             ShowStarted();
             ShortHeader(Head);
         }
 
         public override void OnShow(string? argument) =>
-            StepsBar.Select(argument != null && _flow.IndexOf(argument) >= 0 ? _flow.IndexOf(argument) : Math.Max(0, StepsBar.Selected));
+            StepsBar.Select(argument != null && _ctx.Flow.IndexOf(argument) >= 0 ? _ctx.Flow.IndexOf(argument) : Math.Max(0, StepsBar.Selected));
 
         private async void NewClick(object sender, RoutedEventArgs e) => await Do((UIElement)sender, async () =>
         {
-            if (!await Shell.Ask("Novo atendimento", "O quadro de etapas volta ao começo, para o próximo PC.", "Começar")) return;
-            _flow.Reset();
+            if (!await Shell.Ask("Novo atendimento", "O quadro volta ao começo para o próximo PC: conexões abertas caem e os relatórios guardados saem do kit.", "Começar")) return;
+            _ctx.Reset();
             ShowStarted();
             Toast("Quadro zerado para o próximo atendimento.");
         });
 
-        private void ShowStarted() => StartedText.Text = "Atendimento de " + _flow.StartedAt.ToString("dd/MM 'às' HH:mm", Fmt.Culture);
+        private void ShowStarted() => StartedText.Text = "Atendimento de " + _ctx.Flow.StartedAt.ToString("dd/MM 'às' HH:mm", Fmt.Culture);
 
         /// <summary>Leva o estado de uma etapa para a aba dela e para a fileira de cima.</summary>
         private void Paint(BenchStep step)
@@ -60,7 +97,7 @@ namespace CMOptimizer.Views
                 BenchState.Error => ("x-circle.fill", "Critical", "Terminou com erro."),
                 _ => ("circle", "Text3", "Ainda não executada.")
             };
-            int i = _flow.IndexOf(step.Id);
+            int i = _ctx.Flow.IndexOf(step.Id);
             StepsBar.SetState(i, icon, brush, step.State == BenchState.Error ? step.Error : null);
             var tab = _tabs[i];
             tab.StateIcon.Kind = icon;
@@ -70,12 +107,16 @@ namespace CMOptimizer.Views
             tab.ErrorBox.Visibility = step.State == BenchState.Error ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>Monta o esqueleto de uma aba: o que a etapa fará, o estado e o erro com "Tentar de novo".</summary>
-        private TabView BuildTab(BenchStep step)
+        /// <summary>
+        /// Monta a moldura de uma aba: o que a etapa faz, o miolo dela, a linha de estado e o erro com
+        /// "Tentar de novo". Miolo que traz os próprios cartões (a Corrida) entra abaixo da moldura.
+        /// </summary>
+        private TabView BuildTab(BenchStep step, FrameworkElement content, Action retry, bool inCard)
         {
             var body = new StackPanel();
             body.Children.Add(new TextBlock { Style = (Style)FindResource("H2"), Text = step.Title, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new TextBlock { Style = (Style)FindResource("Muted"), Text = Describe(step.Id), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            if (inCard) body.Children.Add(content);
 
             var stateIcon = new Icon { Size = 16, Margin = new Thickness(0, 0, 8, 0) };
             var stateText = new TextBlock { Style = (Style)FindResource("Body"), VerticalAlignment = VerticalAlignment.Center };
@@ -85,12 +126,11 @@ namespace CMOptimizer.Views
             body.Children.Add(stateRow);
 
             var errorText = new TextBlock { Style = (Style)FindResource("Body"), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-            var retry = new Button { Content = "Tentar de novo", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            // Por enquanto voltar a executar só reabre a etapa; o serviço dela assume este botão depois.
-            retry.Click += (_, _) => _flow.Start(step.Id);
+            var retryButton = new Button { Content = "Tentar de novo", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            retryButton.Click += (_, _) => retry();
             var errorRow = new DockPanel();
-            DockPanel.SetDock(retry, Dock.Right);
-            errorRow.Children.Add(retry);
+            DockPanel.SetDock(retryButton, Dock.Right);
+            errorRow.Children.Add(retryButton);
             errorRow.Children.Add(errorText);
             var errorBox = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed, Child = errorRow };
             errorBox.SetResourceReference(Border.BackgroundProperty, "CriticalSoft");
@@ -103,6 +143,7 @@ namespace CMOptimizer.Views
             var page = new StackPanel();
             page.SetResourceReference(MarginProperty, "InnerPad");
             page.Children.Add(card);
+            if (!inCard) page.Children.Add(content);
             var root = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Visibility = Visibility.Collapsed, Content = page };
             return new TabView(root, stateIcon, stateText, errorBox, errorText);
         }
@@ -112,7 +153,7 @@ namespace CMOptimizer.Views
             BenchFlow.Winget => "Confere se o winget existe e funciona neste PC; se não funcionar, garante a instalação antes do agente.",
             BenchFlow.Agent => "Instala ou dispara o GLPI Agent com a TAG escolhida e acerta no GLPI o nome do computador e o técnico encarregado.",
             BenchFlow.Server => "Conecta ao servidor de arquivos com o login do técnico, sem gravar a senha, e desconecta sozinho ao concluir.",
-            BenchFlow.Run => "Mede o PC ocioso, estressa processador, placa de vídeo e discos, e verifica o Windows com DISM e SFC.",
+            BenchFlow.Run => "Mede o PC ocioso, estressa processador, placa de vídeo e discos, e verifica o Windows com DISM e SFC. Rode na entrada e de novo na saída, para comparar.",
             _ => "Mostra o que será enviado e grava o resultado do atendimento no computador correspondente do GLPI."
         };
 
