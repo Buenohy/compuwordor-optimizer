@@ -404,6 +404,47 @@ namespace CMOptimizer.Core
         [DllImport("kernel32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool GetFirmwareType(out int type);
         /// <summary>Copia uma tabela do firmware (ex.: ACPI MSDM, onde fica a chave OEM); devolve o tamanho, 0 quando ela não existe.</summary>
         [DllImport("kernel32.dll", SetLastError = true)] internal static extern uint GetSystemFirmwareTable(uint provider, uint table, byte[]? buffer, uint size);
+        /// <summary>Espaço livre e total de um caminho, inclusive UNC (\\fs\...), que o DriveInfo não aceita.</summary>
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetDiskFreeSpaceExW")] [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetDiskFreeSpaceEx(string path, out ulong freeForCaller, out ulong total, out ulong free);
+
+        // ---------- assinatura Authenticode (confere o disk2vhd baixado) ----------
+
+        [DllImport("wintrust.dll", CharSet = CharSet.Unicode)] private static extern int WinVerifyTrust(IntPtr hwnd, ref Guid action, ref WINTRUST_DATA data);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct WINTRUST_FILE_INFO { public uint cbStruct; public string pcwszFilePath; public IntPtr hFile; public IntPtr pgKnownSubject; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WINTRUST_DATA
+        {
+            public uint cbStruct; public IntPtr pPolicyCallbackData; public IntPtr pSIPClientData;
+            public uint dwUIChoice; public uint fdwRevocationChecks; public uint dwUnionChoice;
+            public IntPtr pFile; public uint dwStateAction; public IntPtr hWVTStateData;
+            public IntPtr pwszURLReference; public uint dwProvFlags; public uint dwUIContext;
+        }
+
+        /// <summary>A assinatura Authenticode do arquivo é válida e confiável (WinVerifyTrust devolveu 0).</summary>
+        internal static bool TrustedSignature(string file)
+        {
+            var action = new Guid("00AAC56B-CD44-11D0-8CC2-00C04FC295EE"); // WINTRUST_ACTION_GENERIC_VERIFY_V2
+            var info = new WINTRUST_FILE_INFO { cbStruct = (uint)Marshal.SizeOf<WINTRUST_FILE_INFO>(), pcwszFilePath = file };
+            var buffer = Marshal.AllocHGlobal(Marshal.SizeOf<WINTRUST_FILE_INFO>());
+            try
+            {
+                Marshal.StructureToPtr(info, buffer, false);
+                var data = new WINTRUST_DATA
+                {
+                    cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>(),
+                    dwUIChoice = 2,            // WTD_UI_NONE
+                    fdwRevocationChecks = 0,   // sem olhar revogação: a bancada pode estar sem internet na hora
+                    dwUnionChoice = 1,         // WTD_CHOICE_FILE
+                    pFile = buffer
+                };
+                return WinVerifyTrust(IntPtr.Zero, ref action, ref data) == 0;
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
 
         // ---------- rede ----------
 

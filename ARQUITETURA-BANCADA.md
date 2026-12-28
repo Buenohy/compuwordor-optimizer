@@ -448,6 +448,14 @@ Abas novas em `Views/Bench/`: `SpecTab`, `PortsTab`, `NotebookTab`, `LogsTab` (c
   aproximado), envio com 30 campos e HTML com seções Atendimento/Ficha/Checklist. Suíte: 607 testes, falhas só
   as ambientais conhecidas.
 - **Onda 5 — Backup VHDX**: aba Backup (seção 18) sobre a sessão do `\\fs` da aba Servidor.
+  **ENTREGUE 28/12**: `VhdxBackup` (download do zip oficial sob demanda + assinatura Authenticode conferida por
+  `WinVerifyTrust` + assunto Microsoft; volumes fixos com o do sistema pré-marcado; pré-checagens puras com
+  espaço via `GetDiskFreeSpaceEx`, que aceita UNC, e aviso de VSS desativado/BitLocker em claro; disk2vhd com
+  `-accepteula`, formato decidido pela extensão `.vhdx`, progresso pelo crescimento do arquivo, cancelamento
+  apaga o parcial; validação por código de saída + tamanho plausível ≥ ~3% do usado). Etapa `backup` opcional
+  entre BitLocker e Corrida; linha com caminho/tamanho/data vai a `extras.Backup` → campo "Bancada backup",
+  ficha e anexo. **Conferir na bancada**: 1º uso real contra o `\\fs` (flags confirmadas na doc da Sysinternals,
+  não num PC ainda).
 - **Onda 6 — Portas**: USB guiado, jacks de áudio, saídas de vídeo, RJ45; resumo "Bancada portas" no GLPI.
 - **Onda 7 — Notebook**: tela, câmera, teclado, touchpad, som, microfone, Wi-Fi, Bluetooth; checklist de notebook
   completo no Copiar e no GLPI.
@@ -465,8 +473,10 @@ clique e **nunca gravada nem enviada**.
 - [ ] Alvos de vídeo fantasmas por driver (NVIDIA/AMD/Intel) — confirmar que o guiado filtra bem.
 - [ ] Combos Fn → consumer HID variam por fabricante (Dell/Lenovo/Acer) — calibrar a lista.
 - [ ] Velocidade do Wi-Fi reusa o motor de velocidade existente contra o `\\fs` — medir na bancada real.
-- [ ] Flags exatas da linha de comando do disk2vhd (conferir com `-?` na implementação) e progresso pelo
-      crescimento do arquivo.
+- [x] Flags do disk2vhd (28/12, pela doc oficial): o formato sai da EXTENSÃO do arquivo (`.vhdx` = VHDX),
+      `-accepteula` evita a janela da licença, `-h` é legado do Virtual PC (não usar). Progresso pelo
+      crescimento do arquivo implementado. Falta só o ensaio real contra o `\\fs` numa máquina da bancada
+      (há relato de versão com CLI manhosa que abre a GUI).
 - [x] BitLocker em edição sem o recurso (Win7 Home/Pro): classe ausente → estado "não tem", sem erro
       (`BitLockerInfo.Read()` devolve `Supported=false` para namespace/classe inexistente; falta só conferir
       numa máquina Win7 real da bancada).

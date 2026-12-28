@@ -14,10 +14,10 @@ namespace CMOptimizer.Tests
         public void Etapas_na_ordem_do_trabalho()
         {
             var flow = new BenchFlow(null);
-            Assert.That(flow.Steps.Select(s => s.Id), Is.EqualTo(new[] { "winget", "agente", "servidor", "ficha", "bitlocker", "corrida", "relatorio", "logs" }));
-            Assert.That(flow.Steps.Select(s => s.Title), Is.EqualTo(new[] { "Winget", "Agente GLPI", "Servidor", "Ficha", "BitLocker", "Corrida", "Relatório", "Logs" }));
+            Assert.That(flow.Steps.Select(s => s.Id), Is.EqualTo(new[] { "winget", "agente", "servidor", "ficha", "bitlocker", "backup", "corrida", "relatorio", "logs" }));
+            Assert.That(flow.Steps.Select(s => s.Title), Is.EqualTo(new[] { "Winget", "Agente GLPI", "Servidor", "Ficha", "BitLocker", "Backup", "Corrida", "Relatório", "Logs" }));
             Assert.That(flow.Steps.Select(s => s.State), Is.All.EqualTo(BenchState.Pending), "tudo começa pendente (cinza)");
-            Assert.That(flow.Steps.Where(s => s.Optional).Select(s => s.Id), Is.EqualTo(new[] { "logs" }), "só a consulta de logs é opcional");
+            Assert.That(flow.Steps.Where(s => s.Optional).Select(s => s.Id), Is.EqualTo(new[] { "backup", "logs" }), "imagem e consulta de logs não travam o atendimento");
         }
 
         [Test]

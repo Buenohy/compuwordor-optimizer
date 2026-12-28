@@ -58,6 +58,7 @@ namespace CMOptimizer.Views
             var server = new ServerTab(_ctx);
             var spec = new SpecTab(_ctx);
             var bitlocker = new BitLockerTab(_ctx);
+            var backup = new BackupTab(_ctx);
             var run = new RunTab(_ctx);
             var report = new ReportTab(_ctx);
             var logs = new LogsTab(_ctx);
@@ -69,6 +70,7 @@ namespace CMOptimizer.Views
                 [BenchFlow.Server] = (server.Root, server.Retry, true),
                 [BenchFlow.Spec] = (spec.Root, spec.Retry, true),
                 [BenchFlow.BitLocker] = (bitlocker.Root, bitlocker.Retry, true),
+                [BenchFlow.Backup] = (backup.Root, backup.Retry, true),
                 [BenchFlow.Run] = (run.Root, run.Retry, false),
                 [BenchFlow.Report] = (report.Root, report.Retry, true),
                 [BenchFlow.Logs] = (logs.Root, logs.Retry, true)
@@ -164,6 +166,7 @@ namespace CMOptimizer.Views
             BenchFlow.Server => "Conecta ao servidor de arquivos com o login do técnico, sem gravar a senha, e desconecta sozinho ao concluir.",
             BenchFlow.Spec => "Monta a ficha do PC para a ordem de serviço: processador, placas, memória pente a pente, discos com saúde e chave do Windows. Sai pronta para copiar e colar.",
             BenchFlow.BitLocker => "Mostra quais volumes têm BitLocker e em que estado, antes de formatar, trocar disco ou fazer backup. A chave de recuperação só aparece sob clique e não é gravada.",
+            BenchFlow.Backup => "Tira a imagem VHDX dos volumes do cliente a quente (Disk2vhd) direto para o servidor, antes de intervenção arriscada. O arquivo fica no \\\\fs; ao GLPI vai só caminho, tamanho e data.",
             BenchFlow.Run => "Mede o PC ocioso, estressa processador, placa de vídeo e discos, e verifica o Windows com DISM e SFC. Rode na entrada e de novo na saída, para comparar.",
             BenchFlow.Logs => "Consulta os erros e avisos do Windows e separa o que tem cara de hardware, explicado em bom português. Opcional: ajuda quando o defeito é intermitente.",
             _ => "Mostra o que será enviado e grava o resultado do atendimento no computador correspondente do GLPI."

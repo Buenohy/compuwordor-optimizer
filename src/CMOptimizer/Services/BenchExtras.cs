@@ -19,6 +19,9 @@ namespace CMOptimizer.Services
         [DataMember(Name = "backup", EmitDefaultValue = false)] public string? Backup { get; set; }
         [DataMember(Name = "portas", EmitDefaultValue = false)] public string? Ports { get; set; }
 
+        /// <summary>A pasta de destino escolhida na aba Backup, lembrada pelo atendimento.</summary>
+        [DataMember(Name = "backup_pasta", EmitDefaultValue = false)] public string? BackupFolder { get; set; }
+
         // Entradas manuais da ficha (etiqueta e multímetro), lembradas por atendimento.
         [DataMember(Name = "bateria_3v", EmitDefaultValue = false)] public string? CmosBattery { get; set; }
         [DataMember(Name = "fonte_marca", EmitDefaultValue = false)] public string? PsuMaker { get; set; }

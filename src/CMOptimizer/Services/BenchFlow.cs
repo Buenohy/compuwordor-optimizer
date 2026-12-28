@@ -33,6 +33,7 @@ namespace CMOptimizer.Services
         public const string Server = "servidor";
         public const string Spec = "ficha";
         public const string BitLocker = "bitlocker";
+        public const string Backup = "backup";
         public const string Run = "corrida";
         public const string Report = "relatorio";
         public const string Logs = "logs";
@@ -57,6 +58,8 @@ namespace CMOptimizer.Services
                 new BenchStep(Server, "Servidor"),
                 new BenchStep(Spec, "Ficha"),
                 new BenchStep(BitLocker, "BitLocker"),
+                // Opcional: nem todo atendimento tira imagem; o quadro não cobra a etapa.
+                new BenchStep(Backup, "Backup", optional: true),
                 new BenchStep(Run, "Corrida"),
                 new BenchStep(Report, "Relatório"),
                 // Consulta: rodar é opcional, então ficar cinza não atrapalha o quadro.
