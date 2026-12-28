@@ -34,15 +34,26 @@ namespace CMOptimizer.Services
     }
 
     /// <summary>
-    /// Envia os dados deste computador para o GLPI da Compuword com a TAG do suporte. Precisa de administrador.
-    /// Se o GLPI Agent já está no PC, só aciona. Senão instala: pelo winget, onde ele existe, ou pelo MSI oficial.
+    /// Envia os dados deste computador para o GLPI da Compuword — com a TAG do suporte, ou com a que a
+    /// bancada escolheu. Precisa de administrador. Se o GLPI Agent já está no PC, só aciona. Senão
+    /// instala: pelo winget, onde ele existe, ou pelo MSI oficial.
     /// </summary>
     internal sealed class SupportAgent
     {
         private readonly Action<AgentNews> _tell;
         private readonly WindowsVersion _windows;
+        private readonly string _tag;
+        private readonly bool _addWinget;
 
-        public SupportAgent(Action<AgentNews> tell, WindowsVersion windows) { _tell = tell; _windows = windows; }
+        /// <param name="tag">TAG do inventário; vazia, vale a do suporte.</param>
+        /// <param name="addWinget">Instalar o winget depois do envio, nos PCs sem ele (o suporte faz; a bancada cuida disso na etapa própria).</param>
+        public SupportAgent(Action<AgentNews> tell, WindowsVersion windows, string? tag = null, bool addWinget = true)
+        {
+            _tell = tell;
+            _windows = windows;
+            _tag = tag is { Length: > 0 } ? tag : Compuword.GlpiTag;
+            _addWinget = addWinget;
+        }
 
         private void Tell(AgentStep step, string text, double? progress = null, string part = AgentNews.Agent)
         {
@@ -68,7 +79,7 @@ namespace CMOptimizer.Services
                         if (winget != null)
                         {
                             Tell(AgentStep.Working, "Instalando o GLPI Agent pelo winget");
-                            try { await Winget.InstallAgent(winget, ct).ConfigureAwait(false); }
+                            try { await Winget.InstallAgent(winget, _tag, ct).ConfigureAwait(false); }
                             catch (TimeoutException ex) { Log.Warn(ex.Message); }
                         }
                     }
@@ -84,7 +95,7 @@ namespace CMOptimizer.Services
                 Tell(AgentStep.Failed, ex.GetBaseException().Message);
             }
             // Só depois dos dados: baixar o winget demora, e o atendimento não precisa esperar por ele.
-            if (noWinget) await AddWinget(ct).ConfigureAwait(false);
+            if (noWinget && _addWinget) await AddWinget(ct).ConfigureAwait(false);
         }
 
         // ---------- agente já instalado ----------
@@ -98,19 +109,19 @@ namespace CMOptimizer.Services
             return new[] { noted, DefaultHome }.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d) && File.Exists(Path.Combine(d!, "glpi-agent.bat")));
         }
 
-        /// <summary>Roda o inventário uma vez com o servidor e a TAG do suporte. A configuração do agente instalado não muda.</summary>
+        /// <summary>Roda o inventário uma vez com o servidor da Compuword e a TAG do atendimento. A configuração do agente instalado não muda.</summary>
         private async Task RunNow(string home, CancellationToken ct)
         {
             Tell(AgentStep.Working, "Coletando e enviando os dados deste computador");
             // --full pede o inventário inteiro; agentes antigos não conhecem a opção, mas também só sabem mandar inteiro.
-            var lines = await Launch(home, "--full", ct).ConfigureAwait(false);
-            if (lines.Any(l => l.Has("Unknown option"))) lines = await Launch(home, "", ct).ConfigureAwait(false);
+            var lines = await Launch(home, _tag, "--full", ct).ConfigureAwait(false);
+            if (lines.Any(l => l.Has("Unknown option"))) lines = await Launch(home, _tag, "", ct).ConfigureAwait(false);
             Finish(AgentLog.Read(lines, true));
         }
 
-        private static async Task<string[]> Launch(string home, string extra, CancellationToken ct)
+        private static async Task<string[]> Launch(string home, string tag, string extra, CancellationToken ct)
         {
-            var line = $"\"\"{Path.Combine(home, "glpi-agent.bat")}\" --server={Compuword.GlpiServer} --tag={Compuword.GlpiTag} --tasks=inventory --force --logger=stderr {extra}\"";
+            var line = $"\"\"{Path.Combine(home, "glpi-agent.bat")}\" --server={Compuword.GlpiServer} --tag={tag} --tasks=inventory --force --logger=stderr {extra}\"";
             var r = await Runner.Run(Path.Combine(Runner.System32, "cmd.exe"), "/d /s /c " + line, null, ct, Encoding.UTF8, null, 15 * 60_000).ConfigureAwait(false);
             var lines = (r.Error + r.Output).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             Log.Info("GLPI Agent:\r\n" + string.Join("\r\n", lines).Tail(3000));
@@ -140,7 +151,7 @@ namespace CMOptimizer.Services
                     }, ct).ConfigureAwait(false);
                 }
                 Tell(AgentStep.Working, "Instalando o GLPI Agent");
-                var args = $"/i {Runner.Quote(msi)} /quiet /norestart {Winget.AgentOptions}";
+                var args = $"/i {Runner.Quote(msi)} /quiet /norestart {Winget.Options(_tag)}";
                 for (int attempt = 0; ; attempt++)
                 {
                     var r = await Runner.Run(Path.Combine(Runner.System32, "msiexec.exe"), args, null, ct, null, null, 20 * 60_000).ConfigureAwait(false);

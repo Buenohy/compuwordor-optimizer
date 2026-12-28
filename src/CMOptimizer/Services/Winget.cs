@@ -19,7 +19,10 @@ namespace CMOptimizer.Services
         public static bool Fits(WindowsVersion w) => w.Build >= (w.Edition.Has("Server") ? 26100 : 17763);
 
         /// <summary>Caminho do winget, se ele existe nesta conta e responde.</summary>
-        public static async Task<string?> Find(CancellationToken ct = default)
+        public static async Task<string?> Find(CancellationToken ct = default) => (await Probe(ct).ConfigureAwait(false))?.Path;
+
+        /// <summary>Caminho e versão do winget, quando ele existe nesta conta e responde. Nulo: falta ou não respondeu.</summary>
+        public static async Task<(string Path, string Version)?> Probe(CancellationToken ct = default)
         {
             var exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe");
             if (!File.Exists(exe)) return null;
@@ -27,7 +30,7 @@ namespace CMOptimizer.Services
             {
                 var r = await Runner.Run(exe, "--version", null, ct, Encoding.UTF8, null, 40_000).ConfigureAwait(false);
                 Log.Info("winget " + r.Output.Trim());
-                return r.Ok ? exe : null;
+                return r.Ok ? (exe, r.Output.Trim().TrimStart('v')) : null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("winget não respondeu: " + ex.Message); return null; }
         }
@@ -51,17 +54,20 @@ namespace CMOptimizer.Services
             return null;
         }
 
-        /// <summary>O mesmo comando que a Compuword usa à mão. Devolve o código de saída.</summary>
-        public static async Task<int> InstallAgent(string winget, CancellationToken ct = default)
+        /// <summary>O mesmo comando que a Compuword usa à mão, com a TAG do atendimento. Devolve o código de saída.</summary>
+        public static async Task<int> InstallAgent(string winget, string tag, CancellationToken ct = default)
         {
             var r = await Runner.Run(winget, $"install {Compuword.AgentWingetId} --silent --accept-package-agreements --accept-source-agreements --custom " +
-                Runner.Quote(AgentOptions), null, ct, Encoding.UTF8, null, 15 * 60_000).ConfigureAwait(false);
+                Runner.Quote(Options(tag)), null, ct, Encoding.UTF8, null, 15 * 60_000).ConfigureAwait(false);
             if (!r.Ok) Log.Warn("winget install: " + r.Output.Trim().Tail(1500));
             return r.ExitCode;
         }
 
-        /// <summary>Opções do instalador do GLPI Agent, iguais no winget e no MSI.</summary>
-        internal static string AgentOptions => $"SERVER=\"{Compuword.GlpiServer}\" TAG=\"{Compuword.GlpiTag}\" RUNNOW=1";
+        /// <summary>Opções do instalador do GLPI Agent, iguais no winget e no MSI. A TAG decide a entidade no GLPI.</summary>
+        internal static string Options(string tag) => $"SERVER=\"{Compuword.GlpiServer}\" TAG=\"{tag}\" RUNNOW=1";
+
+        /// <summary>As opções com a TAG padrão do suporte.</summary>
+        internal static string AgentOptions => Options(Compuword.GlpiTag);
 
         /// <summary>
         /// Instala o winget do jeito que a Microsoft documenta para PCs que não têm o App Installer. Baixa mais de 200 MB; precisa de administrador.
