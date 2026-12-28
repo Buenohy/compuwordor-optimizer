@@ -30,7 +30,9 @@ namespace CMOptimizer.Views
                 if (_context == null)
                 {
                     var folder = Path.Combine(AppPaths.Data, "bancada");
-                    _context = new BenchContext(new BenchFlow(Path.Combine(folder, "atendimento.json")),
+                    // A etapa Notebook só existe em notebook (seção 13); a leitura do PcInfo é cacheada.
+                    _context = new BenchContext(new BenchFlow(Path.Combine(folder, "atendimento.json"),
+                            notebook: PcInfo.Read(AppServices.Current).IsLaptop),
                         folder, Path.Combine(AppContext.BaseDirectory, "ferramentas-bancada"))
                     { GlpiOpener = GlpiLogin.Ask };
                 }
@@ -77,6 +79,11 @@ namespace CMOptimizer.Views
                 [BenchFlow.Report] = (report.Root, report.Retry, true),
                 [BenchFlow.Logs] = (logs.Root, logs.Retry, true)
             };
+            if (_ctx.Flow.IndexOf(BenchFlow.Notebook) >= 0)
+            {
+                var notebook = new NotebookTab(_ctx);
+                byId[BenchFlow.Notebook] = (notebook.Root, notebook.Retry, true);
+            }
             _tabs = _ctx.Flow.Steps.Select(s => { var t = byId[s.Id]; return BuildTab(s, t.Content, t.Retry, t.InCard); }).ToArray();
             foreach (var t in _tabs) TabHost.Children.Add(t.Root);
             StepsBar.Changed += i => { for (int t = 0; t < _tabs.Length; t++) _tabs[t].Root.Visibility = t == i ? Visibility.Visible : Visibility.Collapsed; };
@@ -170,6 +177,7 @@ namespace CMOptimizer.Views
             BenchFlow.BitLocker => "Mostra quais volumes têm BitLocker e em que estado, antes de formatar, trocar disco ou fazer backup. A chave de recuperação só aparece sob clique e não é gravada.",
             BenchFlow.Backup => "Tira a imagem VHDX dos volumes do cliente a quente (Disk2vhd) direto para o servidor, antes de intervenção arriscada. O arquivo fica no \\\\fs; ao GLPI vai só caminho, tamanho e data.",
             BenchFlow.Ports => "Valida conector por conector, guiado: USB com o pendrive do kit (velocidade negociada), jacks de áudio com presença do codec, saídas de vídeo com o monitor da bancada e o cabo de rede.",
+            BenchFlow.Notebook => "O checklist físico do notebook, item a item com estado e observação: tela, câmera (só preview, nada é salvo), som, teclado ABNT2, touchpad, Wi-Fi (senha nunca fica salva) e Bluetooth.",
             BenchFlow.Run => "Mede o PC ocioso, estressa processador, placa de vídeo e discos, e verifica o Windows com DISM e SFC. Rode na entrada e de novo na saída, para comparar.",
             BenchFlow.Logs => "Consulta os erros e avisos do Windows e separa o que tem cara de hardware, explicado em bom português. Opcional: ajuda quando o defeito é intermitente.",
             _ => "Mostra o que será enviado e grava o resultado do atendimento no computador correspondente do GLPI."

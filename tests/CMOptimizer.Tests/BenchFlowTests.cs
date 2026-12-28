@@ -18,6 +18,11 @@ namespace CMOptimizer.Tests
             Assert.That(flow.Steps.Select(s => s.Title), Is.EqualTo(new[] { "Winget", "Agente GLPI", "Servidor", "Ficha", "BitLocker", "Backup", "Portas", "Corrida", "Relatório", "Logs" }));
             Assert.That(flow.Steps.Select(s => s.State), Is.All.EqualTo(BenchState.Pending), "tudo começa pendente (cinza)");
             Assert.That(flow.Steps.Where(s => s.Optional).Select(s => s.Id), Is.EqualTo(new[] { "backup", "portas", "logs" }), "imagem, conectores e consulta de logs não travam o atendimento");
+
+            var laptop = new BenchFlow(null, notebook: true);
+            Assert.That(laptop.Steps.Select(s => s.Id), Is.EqualTo(new[] { "winget", "agente", "servidor", "ficha", "bitlocker", "backup", "portas", "notebook", "corrida", "relatorio", "logs" }),
+                "em notebook o checklist físico entra entre as portas e a corrida");
+            Assert.That(laptop[BenchFlow.Notebook].Optional, Is.True, "e também não trava o atendimento");
         }
 
         [Test]

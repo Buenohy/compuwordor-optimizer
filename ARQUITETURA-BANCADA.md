@@ -470,6 +470,20 @@ Abas novas em `Views/Bench/`: `SpecTab`, `PortsTab`, `NotebookTab`, `LogsTab` (c
   detalhes por extenso no Copiar. Etapa `portas` opcional. Suíte: 628 testes, falhas só as ambientais.
 - **Onda 7 — Notebook**: tela, câmera, teclado, touchpad, som, microfone, Wi-Fi, Bluetooth; checklist de notebook
   completo no Copiar e no GLPI.
+  **ENTREGUE 28/12**: etapa `notebook` opcional SÓ em notebook (BenchFlow ganha o passo entre Portas e Corrida;
+  quadro salvo é tolerante a etapa desconhecida). Aba com o checklist do Conta Azul item a item (estado
+  —/OK/com defeito/não tem + observação livre em todo item, o pedido do dia 28) e testes guiados:
+  `ScreenTestWindow` (ciclo R/G/B/branco/preto/gradiente/grade), `CameraPreview` (Media Foundation, SÓ preview
+  — nenhum caminho de código grava quadro; stride negativo tratado; Windows N sem MF degrada), `SpeakerTone`
+  E/D + `MicMeter` (VU, nada gravado), `KeyboardTestWindow` (grade ABNT2 por RawInput via `KeyRaw`, filtro do
+  teclado interno ACPI/8042; Fn e consumer HID documentados como fora), `TouchpadTestWindow` (rastro, cliques,
+  duplo, arrastar, rolagem), cabo pela `LanLink`, `WifiProbe` (scan ~6 s com banda/padrão/sinal; conectar
+  OPCIONAL com senha só em memória, perfil temporário "CMOptimizer temporario: SSID" apagado no finally da aba
+  — nunca salvo, nunca logado) e `BluetoothProbe` (inquiry ~8 s). "Gravar" preenche o texto do checklist linha
+  a linha (`NotebookChecklist`, puro) sem perder edição manual + bateria automática → `extras.NotebookText` →
+  campo + anexo. Suíte: 646 testes, falhas só as ambientais. **Fora da v1** (anotado): velocidade real do Wi-Fi
+  contra o `\\fs` (hoje o teste prova scan + associação; o motor de velocidade entra depois), brilho máx/mín
+  automático e leitor SD/óptico/biometria da lista "baratos".
 
 **Decisões 28/12**: Wi-Fi com conexão opcional (senha digitada na hora, nunca salva); GLPI = anexo + 6 campos de
 resumo; prioridade Ficha/BitLocker → Backup → Portas → Notebook; **observação do técnico em todo item de teste**;

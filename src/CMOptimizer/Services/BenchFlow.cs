@@ -35,6 +35,7 @@ namespace CMOptimizer.Services
         public const string BitLocker = "bitlocker";
         public const string Backup = "backup";
         public const string Ports = "portas";
+        public const string Notebook = "notebook";
         public const string Run = "corrida";
         public const string Report = "relatorio";
         public const string Logs = "logs";
@@ -49,10 +50,11 @@ namespace CMOptimizer.Services
         public event Action<BenchStep>? Changed;
 
         /// <summary>Sem arquivo, o quadro vive só na memória (os testes usam assim).</summary>
-        public BenchFlow(string? file)
+        /// <param name="notebook">Verdadeiro em notebook: a etapa do checklist físico só existe nele.</param>
+        public BenchFlow(string? file, bool notebook = false)
         {
             _file = file;
-            Steps = new[]
+            var steps = new List<BenchStep>
             {
                 new BenchStep(Winget, "Winget"),
                 new BenchStep(Agent, "Agente GLPI"),
@@ -67,6 +69,8 @@ namespace CMOptimizer.Services
                 // Consulta: rodar é opcional, então ficar cinza não atrapalha o quadro.
                 new BenchStep(Logs, "Logs", optional: true)
             };
+            if (notebook) steps.Insert(7, new BenchStep(Notebook, "Notebook", optional: true));
+            Steps = steps;
             StartedAt = DateTime.Now;
             if (file != null && Json.Load<BenchFlowRecord>(file) is { } saved) Restore(saved);
         }
