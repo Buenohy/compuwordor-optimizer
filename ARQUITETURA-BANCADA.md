@@ -136,9 +136,20 @@ O nº da OS digitado aqui é o mesmo `chamado` do relatório (seção 5.1): pree
 }
 ```
 
-### 5.2 Bloco no plugin Fields (container "Bancada" no Computador)
+### 5.2 Bloco no plugin Fields (container "Bancada" no Computador) — CRIADO 27/12
 
-Pares entrada/saída (número, salvo indicação): `cpu_temp_ocioso`, `cpu_temp_max`, `cpu_clock_sustentado_pct`, `gpu_temp_max`, `disco_temp_max`, `disco_leitura_mbs`, `disco_estado` (lista: OK/Atenção/Falhando), `dism_resultado` (lista: Íntegro/Reparável/Reparado/Irreparável/Não rodou), `sfc_resultado` (lista: Sem violações/Reparou/Não conseguiu/Não rodou), `veredito` (lista: Aprovado/Atenção/Reprovado), `bancada_data` (data/hora). Únicos: `bancada_tecnico` (texto), `bancada_obs` (texto longo). Total ≈ 24 campos.
+Criado no GLPI em 27/12 como **aba** ("Bancada", container id 4, Computer, entidade raiz + filhas, ativo) — não como
+"inserção no formulário", porque o plugin só permite **um** bloco desse tipo por item e a vaga do Computador fica
+reservada ao futuro bloco "Ordem de Serviço" do plano de integração. Os campos de estado são **texto** (não lista):
+o app manda rótulos fixos e o texto evita as listas compartilhadas do plugin.
+
+O plugin gera o nome interno de cada campo a partir do rótulo (minúsculas, sem acento, sufixo `field` — e corta "s"
+final: `observacoes` → `observacoe...`). Pares entrada/saída = base + `entrada`/`saida` + `field`:
+`cputemperaturaociosa`, `cputemperaturamaxima`, `cpuclocksustentadopct`, `gputemperaturamaxima`,
+`discotemperaturamaxima`, `discoleiturambs` (números); `discoestado` (OK/Atenção/Falhando), `dismresultado`,
+`sfcresultado`, `veredito` (textos); `bancadadata` (data/hora). Únicos: `bancadatecnicofield` (texto),
+`bancadaobservacoefield` (texto longo). Total: 24 campos. Direitos do bloco: Self-Service sem acesso,
+Observer/Read-Only leitura, demais escrita.
 
 Multi-disco: os campos guardam **o pior disco**; o detalhe por disco fica no relatório anexo.
 
@@ -158,6 +169,21 @@ O app fala direto com a API REST do GLPI (`apirest.php`, mesmo servidor que já 
 - **Via GLPI Agent não dá**: o inventário não transporta campos do Fields nem anexos.
 
 O app casa o computador por **serial + UUID** (a mesma regra que o GLPI usa para casar inventário); se não achar, erro claro ("rode o Suporte/inventário primeiro") em vez de criar computador fantasma.
+
+**Lado do servidor — FEITO 27/12** (backups em `/var/backups/n07_glpi_bancada_20261227/` no sites-db-1):
+login por usuário+senha ligado na API; cliente de API **"Bancadas - VLAN 10.254.253.0/24"** (id 3); perfil
+**"Bancada"** (id 9, clone do Technician + leitura de regras e de configuração, sem expurgo); conta **`bancada`**
+(id 18, perfil 9 na entidade raiz recursiva). Validação ponta a ponta nesta VLAN em 27/12: login, opções de busca
+(Computer 1/2/5/47 e User 1/2/8/9/34/20 confirmadas), técnicos, 7 rotas TAG→entidade reais, gravação/atualização
+do bloco, documento + vínculo.
+
+**Duas manhas da API do GLPI 11.0.14** (descobertas na validação, já refletidas no app):
+1. `RuleImportEntity/{id}/RuleCriteria|RuleAction` responde 403 **até para o super-admin**; a leitura que funciona
+   é a lista plana `RuleCriteria?range=...` + `RuleAction?range=...` (exige leitura de "configuração" no perfil),
+   juntando por `rules_id` no app.
+2. O tipo do bloco do Fields não aceita POST/PUT (o `canCreate` da classe gerada devolve falso para todos); a
+   escrita suportada é o **update do próprio Computer** com `_plugin_fields_data` (com `plugin_fields_containers_id`
+   e `items_id` dentro), que o hook do plugin grava criando ou atualizando a linha única do bloco.
 
 Sem rede na bancada: o relatório fica salvo em `%LocalAppData%\CMOptimizer\bancada\` e pode ser exportado (pendrive) e enviado de outro PC depois (o app em qualquer máquina com rede reenvia um relatório salvo).
 
@@ -213,14 +239,15 @@ Decisões tomadas em 27/12:
 12. Nenhuma página/aba existente do app é removida ou alterada para o cliente final.
 13. Estado visual por aba: cinza (não feita) / laranja (executando) / verde (concluída) / vermelho (erro), com ícone além da cor, recursos de tema claro/escuro, estado por atendimento gravado no kit.
 
-Validações antes de codar:
-- [ ] Plugin **Fields** instalado é compatível com o GLPI 11.0.14 e expõe os containers pela API REST (criar 1 campo de teste e ler/escrever via API).
-- [ ] API REST habilitada no GLPI + cliente de API com faixa de IP da bancada + conta `bancada` com perfil mínimo (agora incluindo **atualizar o nome** do Computador).
-- [ ] Renomear pela API no 11.0.14 cria a trava e o inventário seguinte **não** desfaz o nome (testar com 1 máquina).
-- [x] Licença do memtest_vulkan: **zlib** (confirmada 27/12; redistribuição no pendrive liberada). Falta só o teste prático: a carga térmica dele basta como estresse de GPU? Senão, FurMark 2 Pro.
-- [ ] Limites térmicos de aborto por família de CPU/GPU (tabela conservadora).
-- [ ] Montagem do kit da bancada: portáteis x64/x32, `bancada.bat` (`%~dp0`), `ferramentas-bancada\`, `dados\`, .NET 4.8 offline — e teste do fluxo "copiar para a área de trabalho e rodar".
+Validações (estado em 27/12 à noite):
+- [x] Plugin **Fields** 1.24.6 no GLPI 11.0.14: bloco "Bancada" criado (aba, container 4) com os 24 campos; leitura ok;
+      escrita só pelo update do Computer com `_plugin_fields_data` (seção 6) — validado criando/atualizando e expurgando um computador de teste.
+- [x] API REST habilitada + cliente de API da VLAN das bancadas (10.254.253.0/24) + conta `bancada` (perfil "Bancada", id 9) — validado desta VLAN, incluindo **atualizar nome e técnico** do Computador.
+- [ ] Renomear pela API no 11.0.14 cria a trava e o inventário seguinte **não** desfaz o nome (testar com 1 máquina real quando a primeira passar pela bancada; não testado para não mexer em computador de produção).
+- [x] Licença do memtest_vulkan: **zlib** (confirmada 27/12). Rodou de verdade na GTX 1660 SUPER do PC da bancada (argumento `1`, parada no tempo, saída "Passed" lida); a suficiência térmica como estresse ainda é observação de uso.
+- [ ] Limites térmicos de aborto por família de CPU/GPU (tabela conservadora; calibrar com as primeiras corridas reais).
+- [x] Kit montado em `kit\` (27/12): `bancada.bat` (`%~dp0`), `CMOptimizer.exe`, `ferramentas-bancada\` com smartctl 7.5 e memtest_vulkan 0.5.0 oficiais (SHA-256 no LEIA-ME); smartctl validado no disco real (`/dev/pd0`, JSON casa com os DTOs). Falta: teste de ponta do fluxo "copiar para a área de trabalho e rodar" num PC de cliente.
 - [ ] Varredura de leitura própria: calibrar o limiar de "bloco lento" em HD, SSD e NVMe de teste da bancada (o que conta como suspeito muda por tipo de mídia).
-- [ ] Conexão ao `\\fs`: testar o caso do erro 1219 (credencial antiga no PC do cliente) e a detecção de remoção do pendrive.
-- [ ] API do GLPI 11.0.14: ler as regras `RuleImportEntity` com critérios (TAG) e ações (entidade destino, com caminho completo) — e confirmar que a conta `bancada` pode lê-las com perfil mínimo.
-- [ ] Lista de técnicos pela API: definir o filtro (perfil "Técnico" ou grupo) que devolve exatamente quem aparece no campo Técnico encarregado do GLPI.
+- [ ] Conexão ao `\\fs`: testar o caso do erro 1219 (credencial antiga no PC do cliente) e a detecção de remoção do pendrive (código pronto; falta o ensaio no PC de cliente).
+- [x] Regras `RuleImportEntity` lidas com a conta `bancada`: 7 rotas TAG→entidade montadas na validação de 27/12 (OS, Neppe, LQB, PowerMaster, Angiocon, Neoquim, Nebraska), pela lista plana de critérios/ações (seção 6).
+- [ ] Lista de técnicos pela API: a busca por usuários ativos funciona (validada); falta escolher com o Gabriel o filtro exato (perfil "Technician"? grupo?) para a lista bater com quem aparece no campo Técnico encarregado.

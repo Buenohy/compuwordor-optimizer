@@ -15,8 +15,8 @@ namespace CMOptimizer.Services
     /// </summary>
     internal static class BenchFields
     {
-        /// <summary>O tipo do bloco "Bancada" na API (o plugin Fields nomeia assim ao criar o container).</summary>
-        public const string Container = "PluginFieldsComputerbancada";
+        /// <summary>O nome interno do bloco "Bancada" no plugin Fields (gerado do rótulo na criação).</summary>
+        public const string Container = "bancada";
 
         /// <summary>Monta os valores do bloco. A ordem é a da seção 5.2, estável para os testes.</summary>
         public static List<KeyValuePair<string, object?>> For(BenchReport? entry, BenchReport? exit, BenchLimits? limits = null)
@@ -26,22 +26,23 @@ namespace CMOptimizer.Services
             foreach (var (report, phase) in new[] { (entry, BenchReport.PhaseIn), (exit, BenchReport.PhaseOut) })
             {
                 var disk = Worst(report, limits);
-                void Add(string name, object? value) => values.Add(new(name + "_" + phase, value));
-                Add("cpu_temp_ocioso", report?.Cpu.IdleTemp);
-                Add("cpu_temp_max", report?.Cpu.MaxTemp);
-                Add("cpu_clock_sustentado_pct", report?.Cpu.SustainedClockPct);
-                Add("gpu_temp_max", report?.Gpu?.MaxTemp);
-                Add("disco_temp_max", disk?.MaxTemp);
-                Add("disco_leitura_mbs", disk?.ReadMBs);
-                Add("disco_estado", disk == null ? null : Health(disk, limits));
-                Add("dism_resultado", report == null ? null : DismLabel(report.Windows.Dism));
-                Add("sfc_resultado", report == null ? null : SfcLabel(report.Windows.Sfc));
+                // O plugin Fields gera o nome interno a partir do rótulo: minúsculas, sem acento, sufixo "field".
+                void Add(string name, object? value) => values.Add(new(name + phase + "field", value));
+                Add("cputemperaturaociosa", report?.Cpu.IdleTemp);
+                Add("cputemperaturamaxima", report?.Cpu.MaxTemp);
+                Add("cpuclocksustentadopct", report?.Cpu.SustainedClockPct);
+                Add("gputemperaturamaxima", report?.Gpu?.MaxTemp);
+                Add("discotemperaturamaxima", disk?.MaxTemp);
+                Add("discoleiturambs", disk?.ReadMBs);
+                Add("discoestado", disk == null ? null : Health(disk, limits));
+                Add("dismresultado", report == null ? null : DismLabel(report.Windows.Dism));
+                Add("sfcresultado", report == null ? null : SfcLabel(report.Windows.Sfc));
                 Add("veredito", VerdictLabel(report?.Verdict.Result));
-                Add("bancada_data", GlpiDate(report?.CreatedAt));
+                Add("bancadadata", GlpiDate(report?.CreatedAt));
             }
             var last = exit ?? entry;
-            values.Add(new("bancada_tecnico", last?.Technician ?? ""));
-            values.Add(new("bancada_obs", Notes(entry, exit)));
+            values.Add(new("bancadatecnicofield", last?.Technician ?? ""));
+            values.Add(new("bancadaobservacoefield", Notes(entry, exit)));
             return values;
         }
 

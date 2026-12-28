@@ -197,16 +197,20 @@ namespace CMOptimizer.Services
         public async Task<List<TagRoute>> TagRoutes(CancellationToken ct = default)
         {
             var rules = Json.Read<List<RuleRow>>(await Get("RuleImportEntity?range=0-199", ct).ConfigureAwait(false)) ?? new List<RuleRow>();
+            // O GLPI 11 nega o caminho RuleImportEntity/{id}/RuleCriteria até para o super-admin; a leitura
+            // que funciona é a lista plana de critérios e ações de todas as regras (pede "config" leitura,
+            // que o perfil Bancada tem), juntando por rules_id aqui.
+            var allCriteria = Json.Read<List<CriterionRow>>(await Get("RuleCriteria?range=0-1999", ct).ConfigureAwait(false)) ?? new();
+            var allActions = Json.Read<List<ActionRow>>(await Get("RuleAction?range=0-1999", ct).ConfigureAwait(false)) ?? new();
             var entities = new Dictionary<int, string>();
             var routes = new List<TagRoute>();
             foreach (var rule in rules.Where(r => r.Active == 1).OrderBy(r => r.Ranking))
             {
-                var criteria = Json.Read<List<CriterionRow>>(await Get($"RuleImportEntity/{rule.Id}/RuleCriteria?range=0-49", ct).ConfigureAwait(false)) ?? new();
+                var criteria = allCriteria.Where(c => c.RulesId == rule.Id).ToList();
                 // Critério que não é TAG (ou condição que não é "é"/"contém") o app não consegue reproduzir: pula a regra.
                 if (criteria.Count == 0 || criteria.Any(c => !"tag".Equals(c.Criteria, StringComparison.OrdinalIgnoreCase)
                     || c.Condition is not (PatternIs or PatternContains) || c.Pattern is not { Length: > 0 })) continue;
-                var actions = Json.Read<List<ActionRow>>(await Get($"RuleImportEntity/{rule.Id}/RuleAction?range=0-49", ct).ConfigureAwait(false)) ?? new();
-                var entity = actions.FirstOrDefault(a => "entities_id".Equals(a.Field, StringComparison.OrdinalIgnoreCase));
+                var entity = allActions.FirstOrDefault(a => a.RulesId == rule.Id && "entities_id".Equals(a.Field, StringComparison.OrdinalIgnoreCase));
                 if (entity?.Value is not { Length: > 0 } raw || !int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var entityId)) continue;
                 if (!entities.TryGetValue(entityId, out var name))
                 {
@@ -231,23 +235,25 @@ namespace CMOptimizer.Services
         // ---------- bloco do plugin Fields ----------
 
         /// <summary>
-        /// Grava os campos da bancada no bloco do plugin Fields do computador: atualiza a linha que existe ou cria a primeira.
+        /// Grava os campos da bancada no bloco do plugin Fields do computador. O plugin não aceita escrita
+        /// direta no tipo do bloco (o canCreate dele devolve falso até para o admin); o caminho suportado é
+        /// o update do próprio computador com "_plugin_fields_data", que o hook do plugin intercepta,
+        /// criando ou atualizando a linha única do bloco.
         /// </summary>
-        /// <param name="containerItemtype">O tipo do bloco no GLPI, por exemplo "PluginFieldsComputerbancada".</param>
-        /// <returns>O id da linha do bloco.</returns>
-        public async Task<int> SaveFields(string containerItemtype, int computerId, IEnumerable<KeyValuePair<string, object?>> values, CancellationToken ct = default)
+        /// <param name="container">O nome do bloco no plugin Fields, por exemplo "bancada".</param>
+        public async Task SaveFields(string container, int computerId, IEnumerable<KeyValuePair<string, object?>> values, CancellationToken ct = default)
         {
-            var rows = Json.Read<List<FieldsRow>>(await Get(containerItemtype + "?range=0-999", ct).ConfigureAwait(false)) ?? new List<FieldsRow>();
-            var mine = rows.FirstOrDefault(r => r.ItemsId == computerId);
-            if (mine != null)
+            var containers = Json.Read<List<ContainerRow>>(await Get("PluginFieldsContainer?range=0-199", ct).ConfigureAwait(false)) ?? new List<ContainerRow>();
+            var block = containers.FirstOrDefault(c => container.Equals(c.Name, StringComparison.OrdinalIgnoreCase))
+                ?? throw new GlpiException(GlpiProblem.NotFound, $"O GLPI está sem o bloco \"{container}\" do plugin Fields. Crie o bloco antes de enviar.");
+            var data = new List<KeyValuePair<string, object?>>
             {
-                await Send(HttpMethod.Put, containerItemtype + "/" + mine.Id, Input(values), ct).ConfigureAwait(false);
-                return mine.Id;
-            }
-            var all = new List<KeyValuePair<string, object?>> { new("items_id", computerId), new("itemtype", "Computer") };
-            all.AddRange(values);
-            var reply = await Send(HttpMethod.Post, containerItemtype, Input(all), ct).ConfigureAwait(false);
-            return Json.Read<IdReply>(reply)?.Id ?? 0;
+                new("plugin_fields_containers_id", block.Id), new("items_id", computerId)
+            };
+            data.AddRange(values);
+            var body = "{\"input\":{\"id\":" + computerId.ToString(CultureInfo.InvariantCulture) +
+                ",\"_plugin_fields_data\":" + Pairs(data) + "}}";
+            await Send(HttpMethod.Put, "Computer/" + computerId, body, ct).ConfigureAwait(false);
         }
 
         // ---------- documentos (o relatório anexo) ----------
@@ -338,9 +344,13 @@ namespace CMOptimizer.Services
         // ---------- montagem do {"input":{...}} ----------
 
         /// <summary>Monta o corpo {"input":{...}} dos envios, com números, textos, lógicos e nulos.</summary>
-        internal static string Input(IEnumerable<KeyValuePair<string, object?>> values)
+        internal static string Input(IEnumerable<KeyValuePair<string, object?>> values) =>
+            "{\"input\":" + Pairs(values) + "}";
+
+        /// <summary>Um objeto JSON {...} com os pares; cada valor passa por Value.</summary>
+        private static string Pairs(IEnumerable<KeyValuePair<string, object?>> values)
         {
-            var sb = new StringBuilder("{\"input\":{");
+            var sb = new StringBuilder("{");
             bool first = true;
             foreach (var p in values)
             {
@@ -348,7 +358,7 @@ namespace CMOptimizer.Services
                 first = false;
                 sb.Append('"').Append(Escape(p.Key)).Append("\":").Append(Value(p.Value));
             }
-            return sb.Append("}}").ToString();
+            return sb.Append('}').ToString();
         }
 
         private static string Value(object? v) => v switch
@@ -428,6 +438,7 @@ namespace CMOptimizer.Services
         [DataContract]
         private sealed class CriterionRow
         {
+            [DataMember(Name = "rules_id")] public int RulesId { get; set; }
             [DataMember(Name = "criteria")] public string? Criteria { get; set; }
             [DataMember(Name = "condition")] public int Condition { get; set; }
             [DataMember(Name = "pattern")] public string? Pattern { get; set; }
@@ -436,6 +447,7 @@ namespace CMOptimizer.Services
         [DataContract]
         private sealed class ActionRow
         {
+            [DataMember(Name = "rules_id")] public int RulesId { get; set; }
             [DataMember(Name = "field")] public string? Field { get; set; }
             [DataMember(Name = "value")] public string? Value { get; set; }
         }
@@ -447,10 +459,10 @@ namespace CMOptimizer.Services
         }
 
         [DataContract]
-        private sealed class FieldsRow
+        private sealed class ContainerRow
         {
             [DataMember(Name = "id")] public int Id { get; set; }
-            [DataMember(Name = "items_id")] public int ItemsId { get; set; }
+            [DataMember(Name = "name")] public string? Name { get; set; }
         }
     }
 }

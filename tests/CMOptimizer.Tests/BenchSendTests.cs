@@ -36,8 +36,8 @@ namespace CMOptimizer.Tests
             using var s = Server((path, body) => true switch
             {
                 _ when path.StartsWith("/apirest.php/search/Computer", StringComparison.Ordinal) => Found(path),
-                _ when path.StartsWith("/apirest.php/PluginFieldsComputerbancada?", StringComparison.Ordinal) => (200, J("[]")),
-                _ when path == "/apirest.php/PluginFieldsComputerbancada" => (201, J("{'id':5}")),
+                _ when path.StartsWith("/apirest.php/PluginFieldsContainer?", StringComparison.Ordinal) => (200, J("[{'id':4,'name':'bancada'}]")),
+                _ when path.StartsWith("/apirest.php/Computer/7", StringComparison.Ordinal) => (200, J("[{'7':true}]")),
                 _ when path == "/apirest.php/Document" => (201, Encoding.UTF8.GetBytes("{\"id\":" + ++docs + "}")),
                 _ when path == "/apirest.php/Document_Item" => (201, J("{'id':1}")),
                 _ => (404, J("[]"))
@@ -49,8 +49,9 @@ namespace CMOptimizer.Tests
             Assert.That((done.ComputerId, done.HtmlDocumentId, done.JsonDocumentId, done.TicketLinked, done.TicketWarning),
                 Is.EqualTo((7, 99, 100, true, "")));
 
-            var fields = s.Requests.Single(r => r.Head.StartsWith("POST /apirest.php/PluginFieldsComputerbancada ", StringComparison.Ordinal));
-            Assert.That(fields.Body, Does.Contain("\"items_id\":7").And.Contain("\"cpu_temp_max_entrada\":96.5").And.Contain("\"bancada_tecnico\":\"Bueno Gabriel\""));
+            var fields = s.Requests.Single(r => r.Head.StartsWith("PUT /apirest.php/Computer/7 ", StringComparison.Ordinal));
+            Assert.That(fields.Body, Does.Contain("\"_plugin_fields_data\":{").And.Contain("\"items_id\":7")
+                .And.Contain("\"cputemperaturamaximaentradafield\":96.5").And.Contain("\"bancadatecnicofield\":\"Bueno Gabriel\""));
 
             var uploads = s.Requests.Where(r => r.Head.StartsWith("POST /apirest.php/Document ", StringComparison.Ordinal)).ToList();
             Assert.That(uploads, Has.Count.EqualTo(2), "um HTML e um JSON");
@@ -61,7 +62,7 @@ namespace CMOptimizer.Tests
             Assert.That(links.Count(b => b.Contains("\"itemtype\":\"Computer\"") && b.Contains("\"items_id\":7")), Is.EqualTo(2));
             Assert.That(links.Count(b => b.Contains("\"itemtype\":\"Ticket\"") && b.Contains("\"items_id\":14181")), Is.EqualTo(2));
 
-            int fieldsAt = s.Requests.FindIndex(r => r.Head.StartsWith("POST /apirest.php/PluginFieldsComputerbancada ", StringComparison.Ordinal));
+            int fieldsAt = s.Requests.FindIndex(r => r.Head.StartsWith("PUT /apirest.php/Computer/7 ", StringComparison.Ordinal));
             int docAt = s.Requests.FindIndex(r => r.Head.StartsWith("POST /apirest.php/Document ", StringComparison.Ordinal));
             Assert.That(fieldsAt, Is.LessThan(docAt), "os campos valem mais: vão antes dos anexos");
         }
@@ -87,8 +88,8 @@ namespace CMOptimizer.Tests
             using var s = Server((path, body) => true switch
             {
                 _ when path.StartsWith("/apirest.php/search/Computer", StringComparison.Ordinal) => Found(path),
-                _ when path.StartsWith("/apirest.php/PluginFieldsComputerbancada?", StringComparison.Ordinal) => (200, J("[{'id':5,'items_id':7}]")),
-                _ when path.StartsWith("/apirest.php/PluginFieldsComputerbancada/5", StringComparison.Ordinal) => (200, J("[{'5':true}]")),
+                _ when path.StartsWith("/apirest.php/PluginFieldsContainer?", StringComparison.Ordinal) => (200, J("[{'id':4,'name':'bancada'}]")),
+                _ when path.StartsWith("/apirest.php/Computer/7", StringComparison.Ordinal) => (200, J("[{'7':true}]")),
                 _ when path == "/apirest.php/Document" => (201, Encoding.UTF8.GetBytes("{\"id\":" + ++docs + "}")),
                 _ when path == "/apirest.php/Document_Item" && body.Contains("\"itemtype\":\"Ticket\"") => (404, J("['ERRO','não achei']")),
                 _ when path == "/apirest.php/Document_Item" => (201, J("{'id':1}")),

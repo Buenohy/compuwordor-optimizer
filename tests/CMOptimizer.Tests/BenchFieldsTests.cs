@@ -18,21 +18,21 @@ namespace CMOptimizer.Tests
             var values = BenchFields.For(BenchSample.Report(BenchReport.PhaseIn), BenchSample.Report(BenchReport.PhaseOut));
             Assert.That(values, Has.Count.EqualTo(24));
             Assert.That(values.Select(p => p.Key), Is.Unique);
-            foreach (var pair in new[] { "cpu_temp_ocioso", "cpu_temp_max", "cpu_clock_sustentado_pct", "gpu_temp_max",
-                "disco_temp_max", "disco_leitura_mbs", "disco_estado", "dism_resultado", "sfc_resultado", "veredito", "bancada_data" })
-                Assert.That(values.Select(p => p.Key), Contains.Item(pair + "_entrada").And.Contain(pair + "_saida"));
-            Assert.That(V(values, "bancada_tecnico"), Is.EqualTo("Bueno Gabriel"));
-            Assert.That((string)V(values, "bancada_obs")!, Does.Contain("Entrada:").And.Contain("Saída:"));
+            foreach (var pair in new[] { "cputemperaturaociosa", "cputemperaturamaxima", "cpuclocksustentadopct", "gputemperaturamaxima",
+                "discotemperaturamaxima", "discoleiturambs", "discoestado", "dismresultado", "sfcresultado", "veredito", "bancadadata" })
+                Assert.That(values.Select(p => p.Key), Contains.Item(pair + "entradafield").And.Contain(pair + "saidafield"));
+            Assert.That(V(values, "bancadatecnicofield"), Is.EqualTo("Bueno Gabriel"));
+            Assert.That((string)V(values, "bancadaobservacoefield")!, Does.Contain("Entrada:").And.Contain("Saída:"));
         }
 
         [Test]
         public void Fase_que_nao_rodou_vai_nula_para_limpar_o_que_sobrou_no_bloco()
         {
             var values = BenchFields.For(BenchSample.Report(BenchReport.PhaseIn), null);
-            Assert.That(V(values, "cpu_temp_max_entrada"), Is.EqualTo(96.5));
-            Assert.That(V(values, "cpu_temp_max_saida"), Is.Null);
-            Assert.That(V(values, "veredito_saida"), Is.Null);
-            Assert.That(V(values, "bancada_tecnico"), Is.EqualTo("Bueno Gabriel"), "sem saída, o técnico vem da entrada");
+            Assert.That(V(values, "cputemperaturamaximaentradafield"), Is.EqualTo(96.5));
+            Assert.That(V(values, "cputemperaturamaximasaidafield"), Is.Null);
+            Assert.That(V(values, "vereditosaidafield"), Is.Null);
+            Assert.That(V(values, "bancadatecnicofield"), Is.EqualTo("Bueno Gabriel"), "sem saída, o técnico vem da entrada");
         }
 
         [Test]
@@ -49,9 +49,9 @@ namespace CMOptimizer.Tests
                 Smart = new BenchSmart { Verdict = "falhando", Pending = 5 }
             }));
             var values = BenchFields.For(report, null);
-            Assert.That(V(values, "disco_estado_entrada"), Is.EqualTo("Falhando"), "o SSD saudável não esconde o HD com setores pendentes");
-            Assert.That(V(values, "disco_leitura_mbs_entrada"), Is.EqualTo(80d));
-            Assert.That(V(values, "disco_temp_max_entrada"), Is.EqualTo(55d));
+            Assert.That(V(values, "discoestadoentradafield"), Is.EqualTo("Falhando"), "o SSD saudável não esconde o HD com setores pendentes");
+            Assert.That(V(values, "discoleiturambsentradafield"), Is.EqualTo(80d));
+            Assert.That(V(values, "discotemperaturamaximaentradafield"), Is.EqualTo(55d));
         }
 
         [Test]
@@ -70,9 +70,9 @@ namespace CMOptimizer.Tests
         public void Rotulos_de_dism_sfc_e_veredito_sao_os_das_listas_do_glpi()
         {
             var values = BenchFields.For(BenchSample.Report(BenchReport.PhaseIn), null);
-            Assert.That(V(values, "dism_resultado_entrada"), Is.EqualTo("Reparável"));
-            Assert.That(V(values, "sfc_resultado_entrada"), Is.EqualTo("Sem violações"));
-            Assert.That(V(values, "veredito_entrada"), Is.EqualTo("Atenção"), "DISM reparável e tela azul chamam atenção");
+            Assert.That(V(values, "dismresultadoentradafield"), Is.EqualTo("Reparável"));
+            Assert.That(V(values, "sfcresultadoentradafield"), Is.EqualTo("Sem violações"));
+            Assert.That(V(values, "vereditoentradafield"), Is.EqualTo("Atenção"), "DISM reparável e tela azul chamam atenção");
             Assert.That(BenchFields.SfcLabel("irreparavel"), Is.EqualTo("Não conseguiu"));
             Assert.That(BenchFields.DismLabel("nao_rodou"), Is.EqualTo("Não rodou"));
         }
@@ -82,7 +82,7 @@ namespace CMOptimizer.Tests
         {
             var expected = DateTimeOffset.Parse("2026-12-27T10:30:00-03:00").ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
             var values = BenchFields.For(BenchSample.Report(BenchReport.PhaseIn), null);
-            Assert.That(V(values, "bancada_data_entrada"), Is.EqualTo(expected));
+            Assert.That(V(values, "bancadadataentradafield"), Is.EqualTo(expected));
             Assert.That(BenchFields.GlpiDate("isso não é data"), Is.Null);
         }
     }

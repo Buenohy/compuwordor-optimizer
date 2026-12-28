@@ -111,11 +111,13 @@ namespace CMOptimizer.Tests
             {
                 _ when path.StartsWith("/apirest.php/RuleImportEntity?", StringComparison.Ordinal) =>
                     (200, J("[{'id':1,'name':'Neppe','ranking':2,'is_active':1},{'id':2,'name':'Bancada','ranking':1,'is_active':1},{'id':3,'name':'Por nome','ranking':3,'is_active':1},{'id':4,'name':'Velha','ranking':0,'is_active':0}]")),
-                _ when path.Contains("/RuleImportEntity/1/RuleCriteria") => (200, J("[{'criteria':'tag','condition':0,'pattern':'NEPPE'}]")),
-                _ when path.Contains("/RuleImportEntity/2/RuleCriteria") => (200, J("[{'criteria':'tag','condition':2,'pattern':'OS'}]")),
-                _ when path.Contains("/RuleImportEntity/3/RuleCriteria") => (200, J("[{'criteria':'name','condition':2,'pattern':'x'}]")),
-                _ when path.Contains("/RuleImportEntity/1/RuleAction") => (200, J("[{'field':'entities_id','value':'9'}]")),
-                _ when path.Contains("/RuleImportEntity/2/RuleAction") => (200, J("[{'field':'entities_id','value':'3'}]")),
+                // O GLPI 11 só deixa ler critérios e ações pela lista plana (todas as regras juntas, por rules_id).
+                _ when path.StartsWith("/apirest.php/RuleCriteria?", StringComparison.Ordinal) => (200, J(
+                    "[{'rules_id':1,'criteria':'tag','condition':0,'pattern':'NEPPE'}," +
+                    "{'rules_id':2,'criteria':'tag','condition':2,'pattern':'OS'}," +
+                    "{'rules_id':3,'criteria':'name','condition':2,'pattern':'x'}]")),
+                _ when path.StartsWith("/apirest.php/RuleAction?", StringComparison.Ordinal) => (200, J(
+                    "[{'rules_id':1,'field':'entities_id','value':'9'},{'rules_id':2,'field':'entities_id','value':'3'}]")),
                 _ when path.Contains("/Entity/9") => (200, J("{'id':9,'completename':'Entidade raiz > Compuword Soluções > Neppe'}")),
                 _ when path.Contains("/Entity/3") => (200, J("{'id':3,'completename':'Entidade raiz > Assistência Técnica > OS'}")),
                 _ => (404, J("[]"))
@@ -137,27 +139,27 @@ namespace CMOptimizer.Tests
         // ---------- bloco do plugin Fields ----------
 
         [Test]
-        public void Campos_da_bancada_criam_a_linha_uma_vez_e_depois_atualizam()
+        public void Campos_da_bancada_vao_no_update_do_computador_para_o_hook_do_plugin()
         {
-            bool exists = false;
+            // O plugin Fields não aceita POST/PUT no tipo do bloco (canCreate falso até para o admin):
+            // o app grava pelo update do Computer com "_plugin_fields_data", que cria ou atualiza a linha.
             using var s = Glpi((path, body) => true switch
             {
-                _ when path.StartsWith("/apirest.php/PluginFieldsComputerbancada?", StringComparison.Ordinal) =>
-                    (200, J(exists ? "[{'id':5,'items_id':7,'itemtype':'Computer'}]" : "[]")),
-                _ when path == "/apirest.php/PluginFieldsComputerbancada" => (201, J("{'id':5}")),
-                _ when path.StartsWith("/apirest.php/PluginFieldsComputerbancada/5", StringComparison.Ordinal) => (200, J("[{'5':true}]")),
+                _ when path.StartsWith("/apirest.php/PluginFieldsContainer?", StringComparison.Ordinal) =>
+                    (200, J("[{'id':9,'name':'ordemdeservio'},{'id':4,'name':'bancada'}]")),
+                _ when path.StartsWith("/apirest.php/Computer/7", StringComparison.Ordinal) => (200, J("[{'7':true}]")),
                 _ => (404, J("[]"))
             });
             using var g = Open(s);
-            var values = new[] { new System.Collections.Generic.KeyValuePair<string, object?>("cpu_temp_max_entrada", 96.5) };
+            var values = new[] { new System.Collections.Generic.KeyValuePair<string, object?>("cputemperaturamaximaentradafield", 96.5) };
 
-            Assert.That(Run(g.SaveFields("PluginFieldsComputerbancada", 7, values)), Is.EqualTo(5));
-            Assert.That(s.Requests[2].Head, Does.StartWith("POST /apirest.php/PluginFieldsComputerbancada "));
-            Assert.That(s.Requests[2].Body, Does.Contain("\"items_id\":7").And.Contain("\"itemtype\":\"Computer\"").And.Contain("\"cpu_temp_max_entrada\":96.5"));
+            Run(g.SaveFields("bancada", 7, values));
+            Assert.That(s.Requests[2].Head, Does.StartWith("PUT /apirest.php/Computer/7 "));
+            Assert.That(s.Requests[2].Body, Does.Contain("\"_plugin_fields_data\":{").And.Contain("\"plugin_fields_containers_id\":4")
+                .And.Contain("\"items_id\":7").And.Contain("\"cputemperaturamaximaentradafield\":96.5"));
 
-            exists = true;
-            Assert.That(Run(g.SaveFields("PluginFieldsComputerbancada", 7, values)), Is.EqualTo(5));
-            Assert.That(s.Requests[4].Head, Does.StartWith("PUT /apirest.php/PluginFieldsComputerbancada/5"));
+            var ex = Assert.CatchAsync<GlpiException>(() => g.SaveFields("inexistente", 7, values));
+            Assert.That(ex!.Problem, Is.EqualTo(GlpiProblem.NotFound), "bloco que não existe no GLPI vira erro claro");
         }
 
         // ---------- documento ----------
