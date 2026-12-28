@@ -86,7 +86,7 @@ A corrida roda com o **portátil**, sem instalar nada no PC do cliente. O "pendr
 
 ## 4b. As abas da página Bancada, na ordem de uso (decidido 27/12)
 
-A página Bancada tem **cinco abas, na ordem em que o trabalho acontece**: 1 Winget → 2 Agente GLPI → 3 Servidor → 4 Corrida → 5 Relatório. As três primeiras são a preparação.
+A página Bancada tem **cinco abas, na ordem em que o trabalho acontece**: 1 Winget → 2 Agente GLPI → 3 Servidor → 4 Corrida → 5 Relatório. As três primeiras são a preparação. (A parte 2 — seção 16 — acrescenta a esta ordem as abas Ficha, Portas, Notebook e Logs.)
 
 **Estado visual por aba** (decidido 27/12): cada aba mostra em que pé está — **cinza** = ainda não executada, **laranja** = executando agora, **verde** = concluída com sucesso, **vermelho** = terminou com erro. Regras: as cores vêm de recursos do tema (funcionam no claro e no escuro); além da cor há um ícone de estado (pendente/andamento/ok/erro), para não depender só de cor; o estado é **por PC atendido** — zera ao iniciar um atendimento novo — e fica gravado em `dados\` do kit, então fechar e reabrir o app no mesmo atendimento não perde o quadro. Vermelho mostra o motivo do erro na própria aba e o botão de tentar de novo.
 
@@ -251,3 +251,204 @@ Validações (estado em 27/12 à noite):
 - [ ] Conexão ao `\\fs`: testar o caso do erro 1219 (credencial antiga no PC do cliente) e a detecção de remoção do pendrive (código pronto; falta o ensaio no PC de cliente).
 - [x] Regras `RuleImportEntity` lidas com a conta `bancada`: 7 rotas TAG→entidade montadas na validação de 27/12 (OS, Neppe, LQB, PowerMaster, Angiocon, Neoquim, Nebraska), pela lista plana de critérios/ações (seção 6).
 - [ ] Lista de técnicos pela API: a busca por usuários ativos funciona (validada); falta escolher com o Gabriel o filtro exato (perfil "Technician"? grupo?) para a lista bater com quem aparece no campo Técnico encarregado.
+
+---
+
+# Parte 2 — Ficha técnica, portas, notebook e logs (arquitetura 28/12)
+
+> Mesmo princípio da parte 1: estruturar antes de codar. Tudo roda na página Bancada (`--bancada`), no mesmo kit
+> portátil, alimenta o mesmo relatório/anexo e **nenhuma aba existente é removida ou alterada**.
+>
+> Regra nova que vale para **todos** os itens de teste da parte 2 (pedida em 28/12): cada item tem **estado**
+> (OK / defeito / não tem / não testado), o **detalhe medido pelo app** e um campo de **observação livre do
+> técnico** — porque "a tela funciona **porém** está com riscos e manchas" é exatamente o que a OS precisa dizer.
+
+## 11. Aba Ficha (modelo da OS do Conta Azul)
+
+Coleta sozinha o que dá, deixa o resto editável e gera o texto **no formato exato** que hoje é montado à mão na OS
+(modelo desktop e modelo notebook). Botão **Copiar** (área de transferência, pronto para o Conta Azul); a mesma
+ficha entra no HTML anexo do GLPI.
+
+Cada linha do modelo, de onde sai:
+
+| Campo do modelo | Fonte | Automático? |
+|---|---|---|
+| Processador + socket | `Win32_Processor.Name` + `SocketDesignation` (SMBIOS) | Sim (socket conferível: certas BIOS gravam genérico; campo editável) |
+| Placa de vídeo dedicada e integrada (marca, modelo, VRAM) | `Win32_VideoController` + VRAM real do registro (`HardwareInformation.qwMemorySize` — o `AdapterRAM` do WMI estoura em 4 GB) + fabricante da placa pelo *subsystem vendor* PCI (mapa dos comuns: ASUS, Gigabyte, MSI, Galax, Zotac…) | Sim; fabricante "quando reconhecido", editável. iGPU desativada na BIOS não aparece |
+| Placa-mãe + nº de slots de RAM | `Win32_BaseBoard` + `Win32_PhysicalMemoryArray.MemoryDevices` | Sim |
+| Memória RAM por módulo (marca, GB, DDRx, MHz, serial) | `Win32_PhysicalMemory`: fabricante, PartNumber, serial, capacidade, `ConfiguredClockSpeed` (em uso) × `Speed` (nominal), `SMBIOSMemoryType` → DDR3/4/5, slot (`DeviceLocator`) | Sim — elimina o "manualmente" de hoje |
+| Armazenamento (modelo, GB, saúde %, temperatura, usados/livres, tempo ligado, vida restante, gravação total) | **smartctl** (já no kit) + volumes por disco (usado/livre) | Sim. Saúde %: NVMe = 100 − `percentage_used`; SSD SATA = atributo de vida do fabricante; HD = heurística por realocados/pendentes/incorrigíveis. **Não bate 1:1 com o HD Sentinel** (fórmula fechada dele); o critério nosso fica documentado no anexo. "Vida restante": NVMe/SSD; HD não tem ("—"). Gravação total: NVMe `data_units_written`; SATA `Total_LBAs_Written` quando o disco expõe |
+| Bateria 3V (CMOS) | — | **Manual** (não existe sensor). Indício automático barato: salto grande de relógio no boot (Kernel-General evento 1) vira aviso "conferir bateria da placa" |
+| Sistema operacional + versão + UEFI/Legacy | `Win32_OperatingSystem` + DisplayVersion (registro) + `GetFirmwareType()` (Win8+; no Win7, o truque do `GetFirmwareEnvironmentVariable`) + Secure Boot (registro `UEFISecureBootEnabled`) | Sim |
+| Fonte (marca/modelo/W) | — | **Manual** (só a etiqueta diz). Campos editáveis, lembrados por atendimento |
+
+Extras propostos (baratos, entram na onda 4 — é só vetar):
+- **TPM** (presença/versão, `Win32_Tpm`) e **aptidão ao Windows 11** (TPM 2.0 + UEFI + Secure Boot possível +
+  geração da CPU; heurística com ressalva no texto) — argumento comercial com o fim do Windows 10.
+- **Chave OEM do Windows gravada na placa** (tabela ACPI `MSDM` via `GetSystemFirmwareTable`) — reinstalação sem
+  caçar chave.
+- Hostname, usuário e antivírus ativo (já existem no PcInfo/Health; só entram no texto).
+
+**Checklist de notebook**: o mesmo Copiar gera o segundo modelo (Tela/Câmera/Som/…), preenchido pelos resultados
+das abas Portas e Notebook (seções 12–13), cada item com estado + observação do técnico:
+`Tela: OK — com riscos e mancha no canto inferior esquerdo`.
+
+## 12. Aba Portas (desktop e notebook)
+
+Valida conector por conector no modelo **teste guiado**: o app mostra o que enumerou, pede "plugue X", observa o
+evento e marca. Três verdades assumidas:
+
+- **Contagem e capacidade são automáticas; posição física nem sempre.** O Windows não diz com confiança "esta
+  porta USB é do painel frontal" (ACPI `_PLD` quase nunca preenchido) — exceto no áudio, onde diz. O app enumera
+  portas e capacidades; a posição ele pergunta ao técnico durante o guiado.
+- O guiado precisa de **um pendrive USB 3.x no kit** (pode ser o da própria bancada): porta 3.x boa tem de
+  negociar SuperSpeed; se cair para 480 Mb/s, porta/conector com problema.
+- Resultado por conector: estado (OK / morta / degradada) + velocidade negociada + observação do técnico.
+
+### 12.1 USB
+- Enumeração: SetupAPI + IOCTLs de hub (técnica do usbview da Microsoft, código de referência MIT): nº de portas
+  por hub (`IOCTL_USB_GET_NODE_INFORMATION`), estado e velocidade por porta
+  (`IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX` e `_V2` para 10 Gb/s), propriedades do conector
+  (`IOCTL_USB_GET_PORT_CONNECTOR_PROPERTIES`, Win8+: acessível ao usuário? Type-C? par USB2/USB3 da mesma tomada).
+- Fluxo guiado: pendrive porta a porta (frontais primeiro; o técnico informa onde está plugando), chegada detectada
+  por `WM_DEVICECHANGE`, registra hub+porta+velocidade negociada (480 Mb / 5 Gb / 10 Gb). Sem evento em 15 s =
+  porta morta (ou só de carga). Mapa final: "6 traseiras (4× 3.x, 2× 2.0) + 2 frontais (3.x) — todas OK" ou a
+  lista de defeitos.
+- Dispositivos internos (webcam, leitor, Bluetooth) aparecem na árvore e ficam fora da contagem de tomadas
+  (filtro `PortIsUserConnectable` + confirmação no guiado).
+
+### 12.2 Áudio (placa-mãe × painel frontal, com detecção de presença)
+- Core Audio (`IDeviceTopology` → `IKsJackDescription`/`2`): por jack, **posição (frontal/traseiro)**, cor
+  (verde/rosa/azul), tipo (3,5 mm) e **IsConnected** (presence detect do codec — Realtek quase sempre tem).
+- Fluxo: "plugue o fone no **verde traseiro**" → o app vê o jack conectar → toca tom no canal E, depois D →
+  técnico confirma → "agora o frontal" → idem. Microfone: VU ao vivo (frontal e traseiro). Codec sem presence
+  detect (raro): vira confirmação manual e o app avisa.
+- Aqui a separação placa-mãe × painel frontal **é automática** (GeoLocation do jack).
+
+### 12.3 Saídas de vídeo (HDMI / DisplayPort / DVI / VGA)
+- Enumeração: `QueryDisplayConfig(QDC_ALL_PATHS)` → por GPU, os conectores que o driver expõe, com o tipo
+  (`outputTechnology`: HDMI, DisplayPort, DVI, VGA/HD15; eDP/interno = tela do notebook). **Ressalva real**:
+  drivers expõem conectores "fantasmas" (mais alvos que tomadas físicas) — a enumeração é o cardápio ("até N
+  saídas"), a prova é o guiado.
+- Fluxo guiado: "plugue o monitor da bancada na saída 1" → `WM_DISPLAYCHANGE` → o alvo que ativou identifica o
+  conector e o monitor (nome do EDID) → próxima saída. Resultado: "HDMI OK, DP OK, DVI não testado (sem cabo)".
+- Bônus: áudio por HDMI/DP aparece como endpoint e pode ser testado junto.
+
+### 12.4 Cabo de rede (RJ45)
+- `NetworkInterface` (código gerenciado): link em tempo real, **velocidade negociada** (gigabit caindo para
+  100 Mb/s denuncia par rompido no cabo/conector), DHCP e ping no gateway. Vale para desktop e notebook — o item
+  "Saída de cabo de rede" do checklist vem daqui.
+
+## 13. Aba Notebook (aparece só em notebook)
+
+Detecção: `Win32_SystemEnclosure.ChassisTypes` (8/9/10/14/30/31/32) + bateria presente; em desktop a aba não existe.
+
+| Teste | Como | Tipo |
+|---|---|---|
+| **Tela** | Janela cheia ciclando cores (R/G/B/branco/preto/gradiente/grade) para pixel morto, mancha e risco; brilho máx/mín (`WmiMonitorBrightness`) | Guiado (olho do técnico) + obs. |
+| **Câmera** | Media Foundation (`MFEnumDeviceSources` + SourceReader → preview ao vivo na aba). **Nada é salvo** — só preview (privacidade); câmera IR listada se existir | Guiado |
+| **Teclado** | RawInput: grade ABNT2 na tela, tecla pressionada acende; **filtra pelo teclado interno** (caminho ACPI/PS2) para o teclado USB da bancada não contaminar; combos de Fn que o EC emite chegam como consumer HID (volume/brilho) | Guiado; relatório = teclas não acionadas. Limite documentado: a tecla Fn em si não gera código |
+| **Touchpad** | Área de teste: movimento (rastro), clique E/D, duplo, arrastar, rolagem de 2 dedos | Guiado |
+| **Alto-falantes** | Tom/sweep por canal (WAV estéreo gerado em memória: só E, depois só D) | Guiado ("ouviu? chiado?" + obs.) |
+| **Microfone** | Gravação curta com VU ao vivo + reprodução | Guiado |
+| **Fone P2 / mic P2** | Jack presence (12.2) + tom no endpoint do fone | Guiado |
+| **Wi-Fi** | `wlanapi`: scan com SSID, sinal (dBm/%), banda (2,4/5/6 GHz) e padrão (n/ac/ax). **Conectar é opcional** (decidido 28/12): botão conecta na rede da bancada — senha digitada na hora, perfil temporário apagado ao fim, **nunca salva** — e mede a velocidade real (reusa o motor de velocidade do app), comparável ao cabo | Automático (scan) + opcional |
+| **Bluetooth** | `bthprops`: rádio presente/ligado + descoberta de aparelhos próximos (a bancada mantém um aparelho BT visível — caixinha/celular). Achou ≥ 1 = rádio OK | Automático |
+| **RJ45 / USB / HDMI / VGA** | Ficam na aba Portas (12.x); o checklist do notebook puxa de lá | — |
+| **Bateria** | Seção 13.1 | Automático + estufamento manual |
+
+Também propostos (baratos): leitor de cartão SD (guiado, cartão no kit), drive óptico quando houver (leitura de um
+CD do kit), leitor biométrico (presença automática; teste funcional é manual — exige digital cadastrada), e itens
+manuais de carcaça/dobradiça no checklist (estado + observação, sem medição).
+
+### 13.1 Bateria do notebook (pedido 28/12)
+
+Leitura por WMI (`root\wmi` + `Win32_Battery`), sem ferramenta externa:
+
+| Dado | Fonte | Confiabilidade |
+|---|---|---|
+| Fabricante, modelo, nº de série, química | `BatteryStaticData` / `Win32_Battery` | Quase sempre vem |
+| Capacidade de projeto (mWh) | `BatteryStaticData.DesignedCapacity` | Sim |
+| Capacidade real com carga cheia (mWh) | `BatteryFullChargedCapacity` | Sim |
+| **Desgaste %** = 100 × (1 − real ÷ projeto) | calculado | **O número da bancada** (o Health já calcula; passa a ser dado do relatório e do GLPI) |
+| Ciclos de carga | `BatteryCycleCount` | Só quando o firmware expõe (muitos não expõem → "—") |
+| Tensão, carregando?, na tomada?, % atual | `BatteryStatus` / `Win32_Battery` | Sim — de quebra valida o **carregador** (na tomada e carregando de fato) |
+| Data de fabricação | — | Raramente preenchida; não prometer |
+| **Estufamento** | — | **Manual, item de segurança**: caixa própria no checklist ("bateria estufada?") com observação; estufada = alerta vermelho no veredito |
+
+No GLPI, o GLPI Agent já inventaria a bateria como componente (fabricante/serial/capacidade de projeto); o que o
+inventário **não** leva — desgaste % e ciclos — vai nos campos novos (seção 15) + ficha anexa.
+
+## 14. Aba Logs do Windows
+
+Consulta, não etapa: pode rodar a qualquer momento e não participa do gate verde/laranja das outras abas.
+
+- Leitura com `EventLogReader` (System + Application), Critical/Error/Warning, janela configurável (7/30/90 dias),
+  agrupado por fonte+ID com contagem e primeira/última ocorrência.
+- **Curadoria de hardware** no topo, com explicação em pt-BR: WHEA 17/18/19/46/47 (erro de hardware: CPU, memória,
+  PCIe), Kernel-Power 41 + EventLog 6008 (desligou sem avisar), BugCheck 1001 (tela azul + código), disk
+  7/11/51/153 e Ntfs 55/98/130/140 (disco/corrupção), storahci/stornvme 129 (reset de porta = cabo/disco ruim),
+  Display 4101 (driver de vídeo travou e voltou), Kernel-General 1 com salto grande de relógio (indício de bateria
+  3V fraca). O resto fica em "outros erros" (contagem, sem alarde).
+- Minidumps: lista `C:\Windows\Minidump` + `MEMORY.DMP` (data/tamanho) e o código da tela azul do evento 1001.
+- Saída: tabela na aba (filtro + copiar), seção no HTML anexo, e os achados de hardware entram nos motivos do
+  veredito da corrida.
+
+## 15. O que muda no GLPI (lado servidor)
+
+- **4 campos novos no bloco Bancada** (decidido 28/12), todos únicos (sem par entrada/saída): rótulos
+  "Bancada bateria desgaste" (número), "Bancada bateria ciclos" (número), "Bancada notebook checklist" (texto),
+  "Bancada portas" (texto). Nomes internos esperados pela regra do plugin (minúsculas, sem acento, corta o "s"
+  final, sufixo `field`): `bancadabateriadesgastefield`, `bancadabateriaciclofield`,
+  `bancadanotebookchecklistfield`, `bancadaportafield` — **confirmar lendo de volta pela API na criação**, como
+  em 27/12. Total: 24 → 28 campos.
+- Os textos de resumo carregam as observações do técnico de forma curta ("12 OK, 1 defeito: alto-falante E
+  chiando"); o detalhe completo (com todas as observações) segue no anexo.
+- A ficha (modelo Conta Azul + checklist) entra no **mesmo HTML anexo** da corrida — nenhum documento novo.
+- Mesmo procedimento de 27/12: backup antes, criação pela API, direitos conferidos, classes replicadas no apps-2.
+
+## 16. Abas, dados e ondas da parte 2
+
+**Ordem das abas** (5 atuais + 4): 1 Winget → 2 Agente GLPI → 3 Servidor → **4 Ficha** → **5 Portas** →
+**6 Notebook** (só em notebook) → 7 Corrida → 8 Relatório, com **Logs** ao lado como aba de consulta (estado
+"opcional" no quadro de cores). Nenhuma aba existente some.
+
+**Modelo de dados**: o `BenchReport` ganha as seções `ficha`, `portas`, `notebook` e `logs`; cada item de teste é
+`{ estado: ok | defeito | nao_tem | nao_testado, detalhe (medido pelo app), obs (texto livre do técnico) }`.
+Tudo persiste em `dados\` do kit por atendimento, como o resto.
+
+**Serviços novos** (mesmo contrato da parte 1: `internal sealed`, HW atrás de interface para teste com fake):
+
+| Serviço | Faz | Toca HW via |
+|---|---|---|
+| `Services/SpecSheet.cs` | Coleta WMI/registro/ACPI e monta o texto do Conta Azul (desktop e notebook) | WMI |
+| `Services/BatteryInfo.cs` | Leituras da seção 13.1 | WMI |
+| `Services/UsbTree.cs` | Enumeração + eventos do guiado USB | IOCTLs |
+| `Services/AudioJacks.cs` | Jacks, presence detect, tons E/D | Core Audio (COM) |
+| `Services/VideoOutputs.cs` | Alvos de vídeo + evento de conexão | CCD (user32) |
+| `Services/WifiProbe.cs` | Scan + conexão temporária opcional + velocidade | wlanapi |
+| `Services/BluetoothProbe.cs` | Rádio + descoberta | bthprops |
+| `Services/KeyboardTest.cs`, `TouchpadTest.cs`, `CameraPreview.cs`, `SpeakerTone.cs` | Testes do notebook | RawInput / MF / waveOut |
+| `Services/EventLogScan.cs` | Logs curados da seção 14 | EventLogReader |
+
+Abas novas em `Views/Bench/`: `SpecTab`, `PortsTab`, `NotebookTab`, `LogsTab` (contrato das abas da parte 1).
+
+**Ondas de implementação** (decidido 28/12):
+- **Onda 4 — Ficha + Logs + Bateria**: aba Ficha completa (manuais + Copiar), aba Logs, bateria no
+  relatório/ficha, os 4 campos no GLPI + envio. Só leituras — risco baixo, valor imediato na OS.
+- **Onda 5 — Portas**: USB guiado, jacks de áudio, saídas de vídeo, RJ45; resumo "Bancada portas" no GLPI.
+- **Onda 6 — Notebook**: tela, câmera, teclado, touchpad, som, microfone, Wi-Fi, Bluetooth; checklist de notebook
+  completo no Copiar e no GLPI.
+
+**Decisões 28/12**: Wi-Fi com conexão opcional (senha digitada na hora, nunca salva); GLPI = anexo + 4 campos de
+resumo; prioridade Ficha → Portas → Notebook; **observação do técnico em todo item de teste**; câmera só preview
+(nada salvo); estufamento da bateria como item manual de segurança.
+
+**Validações da parte 2** (checar durante a implementação):
+- [ ] Presence detect dos jacks no Realtek das máquinas reais (`IKsJackDescription2`); sem ele, confirmar o
+      rebaixamento para confirmação manual.
+- [ ] `IOCTL_USB_GET_PORT_CONNECTOR_PROPERTIES` não existe no Win7 — degradar para contagem simples sem Type-C.
+- [ ] Alvos de vídeo fantasmas por driver (NVIDIA/AMD/Intel) — confirmar que o guiado filtra bem.
+- [ ] `BatteryCycleCount` nos notebooks reais (mostrar "—" quando não vier).
+- [ ] Combos Fn → consumer HID variam por fabricante (Dell/Lenovo/Acer) — calibrar a lista.
+- [ ] Velocidade do Wi-Fi reusa o motor de velocidade existente contra o `\\fs` — medir na bancada real.
