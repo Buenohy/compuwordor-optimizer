@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using CMOptimizer.Controls;
@@ -26,6 +27,7 @@ namespace CMOptimizer.Views.Bench
         private readonly CheckBox _fast = new CheckBox { Content = "Corrida rápida (ensaio: segundos em vez de minutos)", Margin = new Thickness(0, 12, 0, 0) };
         private readonly CheckBox _fullSurface = new CheckBox { Content = "Varrer os discos inteiros (horas em HD grande)", Margin = new Thickness(0, 6, 0, 0) };
         private readonly TextBlock _hints = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
+        private readonly Button _reader = new Button { Content = "Instalar o leitor de sensores", Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
         private readonly Button _start = new Button { Content = "Começar a corrida", MinWidth = 160 };
         private readonly Button _stop = new Button { Content = "Cancelar", Margin = new Thickness(8, 0, 0, 0), Visibility = Visibility.Collapsed };
 
@@ -57,6 +59,8 @@ namespace CMOptimizer.Views.Bench
             options.Children.Add(_fullSurface);
             _hints.SetResourceReference(FrameworkElement.StyleProperty, "Muted");
             options.Children.Add(_hints);
+            _reader.Click += async (_, _) => await BenchUi.Guard(InstallReader, _reader);
+            options.Children.Add(_reader);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
             _start.SetResourceReference(FrameworkElement.StyleProperty, "Primary");
             actions.Children.Add(_start);
@@ -112,13 +116,49 @@ namespace CMOptimizer.Views.Bench
         /// <summary>Avisos do que vai faltar nesta corrida, antes de o técnico apertar o botão.</summary>
         private void RefreshHints()
         {
+            var s = AppServices.Current;
             var lines = new List<string>();
             if (!Elevation.IsAdmin) lines.Add("• Sem administrador: a varredura de superfície fica de fora. Abra o app como administrador para a corrida completa.");
+            // A temperatura do processador vem do leitor de sensores (PawnIO), instalado sob demanda
+            // e removido no "Limpar vestígios" do Relatório. Sem ele, a corrida grava "sem leitura".
+            bool fits = SensorDriver.Fits(s.Windows);
+            bool readerOk = SensorDriver.Installed(s.Registry);
+            if (!fits)
+                lines.Add("• Este Windows não deixa ler a temperatura do processador (o leitor pede Windows 10 1809+ de 64 bits): a corrida sai sem ela.");
+            else if (!readerOk)
+                lines.Add("• Sem o leitor de sensores, a corrida NÃO registra a temperatura do processador. Instale pelo botão abaixo (sai na limpeza de vestígios).");
+            _reader.Visibility = fits && !readerOk ? Visibility.Visible : Visibility.Collapsed;
+            _reader.Content = "Instalar o leitor de sensores";
+            Ui.SetAdmin(_reader, !Elevation.IsAdmin);
             if (SmartCtl.Locate(_ctx.ToolsFolder) == null) lines.Add("• smartctl não está na pasta ferramentas-bancada do kit: sem SMART nem self-test dos discos.");
             if (BenchTools.Find(_ctx.ToolsFolder, "memtest_vulkan.exe") == null) lines.Add("• memtest_vulkan não está no kit: a placa de vídeo esquenta só no uso, sem teste de memória.");
             if (OnBattery()) lines.Add("• Notebook na bateria: ligue na tomada antes de começar.");
             _hints.Text = string.Join("\n", lines);
             _hints.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Instala o PawnIO (assinado, baixado do endereço oficial) para a corrida medir o processador.</summary>
+        private async Task InstallReader()
+        {
+            var shell = App.Current.Shell;
+            if (!Elevation.IsAdmin) { shell?.Elevate("bancada"); return; }
+            if (shell != null && !await shell.Ask("Instalar o leitor de sensores?",
+                "O CMOptimizer usa o PawnIO, um driver gratuito e de código aberto. A versão assinada é baixada do endereço oficial e conferida antes de instalar.\n\nEle fica no Windows até o \"Limpar vestígios\" do Relatório (ou Aplicativos do Windows).",
+                "Instalar")) return;
+            try
+            {
+                var r = await SensorDriver.InstallHeld(AppServices.Current, (text, part) =>
+                    _root.Dispatcher.BeginInvoke(new Action(() =>
+                        _reader.Content = text + (part is { } p ? ", " + Fmt.Percent(p) : "") + "...")));
+                if (!r.Ok || r.Reboot) shell?.Toast(r.Message, "warning.fill", "Attention");
+                else shell?.Toast("Leitor instalado: a corrida agora mede a temperatura do processador.");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Log.Error("Bancada: instalar leitor de sensores", ex);
+                shell?.Toast(ex.GetBaseException().Message, "warning.fill", "Attention");
+            }
+            finally { RefreshHints(); }
         }
 
         private static bool OnBattery()

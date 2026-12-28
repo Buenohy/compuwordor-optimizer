@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using CMOptimizer.Services;
 using NUnit.Framework;
@@ -64,6 +65,97 @@ namespace CMOptimizer.Tests
 
             Assert.That(d!.Kind, Is.EqualTo("SSD"));
             Assert.That(d.Smart.LifeUsedPct, Is.EqualTo(3), "97% de vida restante = 3% usada");
+        }
+
+        [Test]
+        public void Inicios_e_paradas_saem_do_atributo_4_ou_caem_no_12()
+        {
+            string Sata(string table) => J(@"{'device':{'protocol':'ATA'},'model_name':'X','ata_smart_attributes':{'table':[" + table + "]}}");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':4,'value':98,'raw':{'value':3482}},{'id':12,'value':99,'raw':{'value':812}}"))!.StartStop,
+                Is.EqualTo(3482), "com o atributo 4 preenchido, é ele que vale");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':12,'value':99,'raw':{'value':812}}"))!.StartStop,
+                Is.EqualTo(812), "sem o 4, valem os ciclos de energia do 12");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':4,'value':100,'raw':{'value':0}},{'id':12,'value':99,'raw':{'value':812}}"))!.StartStop,
+                Is.EqualTo(812), "atributo 4 zerado não conta");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':9,'value':90,'raw':{'value':12345}}"))!.StartStop,
+                Is.Null, "sem o 4 e sem o 12, fica sem o dado");
+        }
+
+        [Test]
+        public void Inicios_e_paradas_do_nvme_vem_do_power_cycles()
+        {
+            var d = SmartCtl.Parse(J(@"{
+                'device':{'protocol':'NVMe'},'model_name':'X',
+                'nvme_smart_health_information_log':{'critical_warning':0,'percentage_used':3,'power_cycles':812}}"));
+            Assert.That(d!.StartStop, Is.EqualTo(812));
+        }
+
+        [Test]
+        public void Inicios_e_paradas_fora_da_faixa_viram_nulo()
+        {
+            string Sata(long raw) => J(@"{'device':{'protocol':'ATA'},'model_name':'X','ata_smart_attributes':{'table':[{'id':4,'value':100,'raw':{'value':" + raw + @"}}]}}");
+            Assert.That(SmartCtl.Parse(Sata(0))!.StartStop, Is.Null, "contador zerado não diz nada");
+            Assert.That(SmartCtl.Parse(Sata(100_000_001))!.StartStop, Is.Null, "acima de 100 milhões é lixo de firmware");
+            Assert.That(SmartCtl.Parse(Sata(100_000_000))!.StartStop, Is.EqualTo(100_000_000), "o teto ainda é aceito");
+            Assert.That(SmartCtl.Parse(J(@"{'device':{'protocol':'NVMe'},'model_name':'X','nvme_smart_health_information_log':{'power_cycles':0}}"))!.StartStop,
+                Is.Null, "a sanidade vale igual para o NVMe");
+        }
+
+        [Test]
+        public void Tabela_completa_sata_alinha_as_colunas_e_marca_quem_falhou()
+        {
+            var d = SmartCtl.Parse(J(@"{
+                'device':{'protocol':'ATA'},'model_name':'X',
+                'ata_smart_attributes':{'table':[
+                    {'id':5,'name':'Reallocated_Sector_Ct','value':100,'worst':100,'thresh':36,'when_failed':'','raw':{'value':0,'string':'0'}},
+                    {'id':1,'name':'Raw_Read_Error_Rate','value':1,'worst':1,'thresh':51,'when_failed':'now','raw':{'value':77}},
+                    {'id':10,'value':30,'worst':30,'thresh':97,'raw':{'value':12}}]}}"));
+            var lines = SmartCtl.FullTable(d!).TrimEnd('\r', '\n').Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+
+            Assert.That(lines[0], Is.EqualTo("ID  Atributo" + new string(' ', 24) + "Valor  Pior  Limite  Estado  Bruto"));
+            Assert.That(lines[1], Is.EqualTo("  5 " + "Reallocated Sector Ct".PadRight(30) + "    100   100      36  ok      0"),
+                "nome com espaço no lugar do _, colunas alinhadas e o bruto formatado do smartctl");
+            Assert.That(lines[2], Is.EqualTo("  1 " + "Raw Read Error Rate".PadRight(30) + "      1     1      51  FALHOU AGORA  77"),
+                "when_failed=now grita na hora; sem raw.string, vale o raw.value");
+            Assert.That(lines[3], Is.EqualTo(" 10 " + "Atributo 10".PadRight(30) + "     30    30      97  FALHOU AGORA  12"),
+                "valor normalizado no piso falha mesmo sem when_failed; sem nome, vale o número");
+            Assert.That(lines.Length, Is.EqualTo(4), "cabeçalho + um atributo por linha");
+        }
+
+        [Test]
+        public void Tabela_completa_nvme_e_a_pagina_de_saude_em_portugues()
+        {
+            var d = SmartCtl.Parse(J(@"{
+                'device':{'protocol':'NVMe'},'model_name':'X','power_on_time':{'hours':1234},
+                'nvme_smart_health_information_log':{'critical_warning':0,'temperature':36,'available_spare':100,
+                'available_spare_threshold':10,'percentage_used':3,'data_units_read':9000000,'data_units_written':2000000,
+                'host_read_commands':123456789,'host_write_commands':98765432,'controller_busy_time':741,
+                'unsafe_shutdowns':7,'media_errors':0,'num_err_log_entries':2,'power_cycles':812}}"));
+            var expected = new[]
+            {
+                "Avisos críticos: 0",
+                "Temperatura: 36 °C",
+                "Reserva disponível: 100% (limite 10%)",
+                "Vida usada: 3%",
+                "Total lido: 4,19 TB",
+                "Total gravado: 954 GB",
+                "Comandos de leitura: 123.456.789",
+                "Comandos de escrita: 98.765.432",
+                "Tempo ocupado: 741 min",
+                "Desligamentos inseguros: 7",
+                "Erros de mídia: 0",
+                "Entradas no log de erros: 2",
+                "Ciclos de energia: 812",
+                "Horas ligado: 1.234"
+            };
+            Assert.That(SmartCtl.FullTable(d!).TrimEnd('\r', '\n').Split(new[] { "\r\n", "\n" }, StringSplitOptions.None),
+                Is.EqualTo(expected), "data_units × 512.000 viram bytes legíveis");
+        }
+
+        [Test]
+        public void Tabela_completa_sem_dado_nenhum_fica_vazia()
+        {
+            Assert.That(SmartCtl.FullTable(new SmartData()), Is.Empty);
         }
 
         [Test]

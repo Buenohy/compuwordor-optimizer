@@ -148,6 +148,9 @@ namespace CMOptimizer.Services
         private const uint QueryProperty = 0x002D1400, SmartRead = 0x0007C088;
         private const int Device = 0, SeekPenalty = 7, DeviceProtocol = 50, DeviceTemperature = 52;
 
+        /// <summary>A chave de leitura do disco físico N: quem procura a temperatura de um disco usa esta função, nunca o literal.</summary>
+        public static string Key(int disk) => "disco" + disk;
+
         public static List<HeatReading> Read()
         {
             var list = new List<HeatReading>();
@@ -161,7 +164,7 @@ namespace CMOptimizer.Services
                 bool usb = info.Bus is 7 or 12 or 13;
                 if (info.Bus is 9 or 14 or 15 or 16) continue; // discos virtuais
                 bool spins = Ask(h, SeekPenalty, 12) is { } s && s[8] != 0;
-                var r = HeatReading.Of(info.Bus == 17 ? HeatKind.Nvme : spins ? HeatKind.Hdd : HeatKind.Ssd, "disco" + n, info.Name.Or("Disco " + n));
+                var r = HeatReading.Of(info.Bus == 17 ? HeatKind.Nvme : spins ? HeatKind.Hdd : HeatKind.Ssd, Key(n), info.Name.Or("Disco " + n));
                 if (Ask(h, DeviceTemperature, 1024) is { } t) Fill(r, t);
                 if (r.Now == null && info.Bus is 17 or 8 && Health(h) is { } log)
                 {

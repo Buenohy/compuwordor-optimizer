@@ -190,6 +190,26 @@ namespace CMOptimizer.Services
             }).OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
+        /// <summary>As marcas de memória que o GLPI já conhece (dos modelos de pente cadastrados), em ordem alfabética, sem repetir.</summary>
+        public async Task<List<string>> MemoryMakers(CancellationToken ct = default)
+        {
+            const int page = 200, max = 1000; // páginas do tamanho das outras listas; teto para um catálogo fora do normal
+            var raw = new List<string>();
+            for (var start = 0; start < max; start += page)
+            {
+                var text = await GetPage($"DeviceMemory?expand_dropdowns=true&range={start}-{start + page - 1}", ct).ConfigureAwait(false);
+                if (text is null) break; // o range começou depois do fim: acabou (ou não há pente nenhum)
+                var rows = Json.Read<List<DeviceMemoryRow>>(text) ?? new List<DeviceMemoryRow>();
+                raw.AddRange(rows.Select(r => (r.Maker ?? "").Trim()));
+                if (rows.Count < page) break; // página que veio pela metade é a última
+            }
+            // Sem marca o GLPI expande para "&nbsp;" (ou deixa 0); sem expand_dropdowns viria o id: número não é nome.
+            return raw.Where(m => m.Length > 0 && m != "&nbsp;"
+                    && !long.TryParse(m, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(m => m, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
         /// <summary>
         /// As regras de importação TAG → entidade, na ordem em que o GLPI as avalia (primeira que casa vence).
         /// Regras desligadas, sem TAG no critério ou com critério que o app não sabe avaliar ficam de fora.
@@ -301,6 +321,18 @@ namespace CMOptimizer.Services
         private Task<string> Get(string path, CancellationToken ct) =>
             Exchange(new HttpRequestMessage(HttpMethod.Get, Url(_server, path)), path, ct);
 
+        /// <summary>
+        /// GET de uma página de lista. Nula é fim da lista, não erro: o GLPI responde 400 ERROR_RANGE_EXCEED_TOTAL
+        /// quando o range começa depois do último item — ao paginar após uma página cheia exata ou com a tabela vazia.
+        /// </summary>
+        private async Task<string?> GetPage(string path, CancellationToken ct)
+        {
+            var (code, text) = await Reply(new HttpRequestMessage(HttpMethod.Get, Url(_server, path)), ct).ConfigureAwait(false);
+            if (code == 400 && text.Contains("ERROR_RANGE_EXCEED_TOTAL")) return null;
+            if (code is < 200 or > 299) throw Mapped(path, code, text);
+            return text;
+        }
+
         private Task<string> Send(HttpMethod method, string path, string json, CancellationToken ct) =>
             Exchange(new HttpRequestMessage(method, Url(_server, path))
             {
@@ -310,6 +342,14 @@ namespace CMOptimizer.Services
         /// <summary>Um lugar só para enviar, tratar a rede fora do ar e mapear os erros do GLPI.</summary>
         private async Task<string> Exchange(HttpRequestMessage ask, string path, CancellationToken ct)
         {
+            var (code, text) = await Reply(ask, ct).ConfigureAwait(false);
+            if (code is < 200 or > 299) throw Mapped(path, code, text);
+            return text;
+        }
+
+        /// <summary>Envia e devolve o código e o corpo; só a rede fora do ar vira exceção aqui.</summary>
+        private async Task<(int Code, string Text)> Reply(HttpRequestMessage ask, CancellationToken ct)
+        {
             using (ask)
             {
                 HttpResponseMessage r;
@@ -318,12 +358,7 @@ namespace CMOptimizer.Services
                 {
                     throw new GlpiException(GlpiProblem.Offline, "O GLPI não respondeu. Confira a rede e o endereço.", ex);
                 }
-                using (r)
-                {
-                    var text = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    if (!r.IsSuccessStatusCode) throw Mapped(path, (int)r.StatusCode, text);
-                    return text;
-                }
+                using (r) return ((int)r.StatusCode, await r.Content.ReadAsStringAsync().ConfigureAwait(false));
             }
         }
 
@@ -424,6 +459,13 @@ namespace CMOptimizer.Services
             [DataMember(Name = "1")] public string? Login { get; set; }
             [DataMember(Name = "34")] public string? RealName { get; set; }
             [DataMember(Name = "9")] public string? FirstName { get; set; }
+        }
+
+        /// <summary>Modelo de pente de memória; com expand_dropdowns a marca vem como nome neste campo.</summary>
+        [DataContract]
+        private sealed class DeviceMemoryRow
+        {
+            [DataMember(Name = "manufacturers_id")] public string? Maker { get; set; }
         }
 
         [DataContract]

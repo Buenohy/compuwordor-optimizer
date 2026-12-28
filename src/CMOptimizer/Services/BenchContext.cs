@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -44,6 +45,8 @@ namespace CMOptimizer.Services
         /// <summary>Como abrir a sessão no GLPI (pergunta a credencial ao técnico; nulo = cancelou). A página define.</summary>
         public Func<CancellationToken, Task<GlpiSession?>>? GlpiOpener { get; set; }
         public GlpiSession? GlpiOpen { get; private set; }
+        /// <summary>O catálogo de marcas de pente do GLPI, buscado uma vez por sessão (morre com ela, não com o app).</summary>
+        public List<string>? MakerCatalog { get; set; }
         public FsSession? Fs { get; private set; }
 
         /// <summary>As conexões caíram (fim do atendimento, pendrive fora ou tempo parado). Pode vir de outra linha.</summary>
@@ -83,6 +86,7 @@ namespace CMOptimizer.Services
         {
             GlpiOpen?.Dispose();
             GlpiOpen = null;
+            MakerCatalog = null;
         }
 
         /// <summary>A aba do servidor entrega a conexão nova; a antiga, se havia, cai antes.</summary>

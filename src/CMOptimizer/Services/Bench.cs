@@ -114,7 +114,7 @@ namespace CMOptimizer.Services
             p.GpuName = () => PcInfo.Read(s).GpuName;
             p.CpuTemp = () => s.Heat.Items.Where(r => r.Kind == HeatKind.Cpu).Select(r => r.Now).Max();
             p.GpuTemp = () => s.Heat.Items.Where(r => r.Kind == HeatKind.Gpu).Select(r => r.Now).Max();
-            p.DiskTemp = n => s.Heat.Items.Where(r => r.Key == "disco" + n).Select(r => r.Now).Max();
+            p.DiskTemp = n => s.Heat.Items.Where(r => r.Key == DiskHeat.Key(n)).Select(r => r.Now).Max();
             p.CpuClockPct = Meter.Read;
             // O disco do kit é descoberto na hora (consulta WMI): a corrida roda fora da thread da tela.
             p.Drives = () => RealDrives(KitDisk(ctx.Folder));

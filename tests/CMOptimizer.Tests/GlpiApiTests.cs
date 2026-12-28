@@ -105,6 +105,59 @@ namespace CMOptimizer.Tests
         }
 
         [Test]
+        public void Marcas_de_memoria_vem_sem_repetir_e_em_ordem_alfabetica()
+        {
+            using var s = Glpi((path, body) => path.StartsWith("/apirest.php/DeviceMemory", StringComparison.Ordinal)
+                ? (200, J("[{'manufacturers_id':'Kingston'},{'manufacturers_id':'kingston'},{'manufacturers_id':'Crucial'}]"))
+                : (404, J("[]")));
+            using var g = Open(s);
+            Assert.That(Run(g.MemoryMakers()), Is.EqualTo(new[] { "Crucial", "Kingston" }), "sem repetir maiúsculas, fica a primeira grafia");
+            Assert.That(s.Requests[1].Head.Split(' ')[1],
+                Does.StartWith("/apirest.php/DeviceMemory").And.Contain("expand_dropdowns=true").And.Contain("range=0-199"));
+        }
+
+        [Test]
+        public void Marcas_de_memoria_pedem_outra_pagina_so_quando_a_atual_vem_cheia()
+        {
+            var cheia = string.Join(",", Enumerable.Range(0, 200).Select(i => $"{{'manufacturers_id':'Marca {i:000}'}}"));
+            using var s = Glpi((path, body) => true switch
+            {
+                // 206 é como o GLPI avisa que a página não é tudo; a última vem 200.
+                _ when path.Contains("range=0-199") => (206, J("[" + cheia + "]")),
+                _ when path.Contains("range=200-399") => (200, J("[{'manufacturers_id':'Marca 200'},{'manufacturers_id':'Marca 201'}]")),
+                _ => (404, J("[]"))
+            });
+            using var g = Open(s);
+            var makers = Run(g.MemoryMakers());
+            Assert.That(makers, Has.Count.EqualTo(202));
+            Assert.That((makers[0], makers[201]), Is.EqualTo(("Marca 000", "Marca 201")));
+            Assert.That(s.Requests, Has.Count.EqualTo(3), "a página pela metade é a última: não pede a terceira");
+        }
+
+        [Test]
+        public void Marca_de_memoria_numerica_vazia_ou_nbsp_fica_de_fora()
+        {
+            // Sem marca o GLPI expande para "&nbsp;" (ou deixa 0); sem expand_dropdowns viria só o id numérico.
+            using var s = Glpi((path, body) => path.StartsWith("/apirest.php/DeviceMemory", StringComparison.Ordinal)
+                ? (200, J("[{'manufacturers_id':17},{'manufacturers_id':0},{'manufacturers_id':'&nbsp;'},{'manufacturers_id':''},{'manufacturers_id':' Corsair '},{}]"))
+                : (404, J("[]")));
+            using var g = Open(s);
+            Assert.That(Run(g.MemoryMakers()), Is.EqualTo(new[] { "Corsair" }), "número não é nome de marca, e o nome vem aparado");
+        }
+
+        [Test]
+        public void GLPI_sem_pentes_cadastrados_vem_lista_vazia_sem_erro()
+        {
+            using (var s = Glpi((path, body) => (200, J("[]"))))
+            using (var g = Open(s))
+                Assert.That(Run(g.MemoryMakers()), Is.Empty);
+            // O GLPI também responde 400 ERROR_RANGE_EXCEED_TOTAL quando o range já começa depois do fim.
+            using (var s = Glpi((path, body) => (400, J("['ERROR_RANGE_EXCEED_TOTAL','Range exceed total']"))))
+            using (var g = Open(s))
+                Assert.That(Run(g.MemoryMakers()), Is.Empty, "o 400 do range além do fim não é erro");
+        }
+
+        [Test]
         public void Regras_de_TAG_ficam_na_ordem_do_GLPI_e_a_primeira_que_casa_vence()
         {
             using var s = Glpi((path, body) => true switch

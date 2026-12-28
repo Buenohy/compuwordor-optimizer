@@ -84,6 +84,9 @@ namespace CMOptimizer.Views.Bench
                 sb.Append("\nChamado: ").Append(_ctx.Ticket.Trim().Or("sem número"));
                 sb.Append("\nTécnico: ").Append(_ctx.Technician?.Name ?? last.Technician.Or("não escolhido"));
                 sb.Append("\nDestino: bloco Bancada do computador no GLPI, com o relatório anexo (HTML e JSON).");
+                if (_ctx.Extras.SendLog is { Count: > 0 } sent)
+                    sb.Append("\nJá enviado ").Append(sent.Count).Append("×: ").Append(sent[sent.Count - 1])
+                        .Append(sent.Count > 1 ? " (os anteriores seguem anexados no GLPI)" : "");
                 _summary.Text = sb.ToString();
             }
             _status.Text = _last;
@@ -111,6 +114,12 @@ namespace CMOptimizer.Views.Bench
                 Warn("Rode a etapa Corrida antes de enviar.");
                 return;
             }
+            // Religar o PC não perde o atendimento; o que pede cuidado é reenviar sem querer.
+            if (_ctx.Extras.SendLog is { Count: > 0 } sent && App.Current.Shell is { } shell &&
+                !await shell.Ask("Enviar de novo?",
+                    "Este atendimento já foi enviado:\n• " + string.Join("\n• ", sent) +
+                    "\n\nEnviar de novo atualiza os campos por cima e cria OUTRO anexo, com a fase e a hora no nome — o histórico fica todo no GLPI.",
+                    "Enviar de novo")) return;
             _ctx.Flow.Start(BenchFlow.Report);
             try
             {
@@ -122,6 +131,10 @@ namespace CMOptimizer.Views.Bench
                 }
                 var done = await BenchSend.Send(glpi, _ctx.EntryReport, _ctx.ExitReport, _ctx.Ticket, _ctx.Extras);
                 _ctx.Touch();
+                (_ctx.Extras.SendLog ??= new System.Collections.Generic.List<string>()).Add(
+                    done.Phase + " em " + DateTime.Now.ToString("dd/MM HH:mm", Fmt.Culture) +
+                    " → " + done.ComputerName.Or("PC nº " + done.ComputerId) + ", anexo nº " + done.HtmlDocumentId);
+                _ctx.KeepExtras();
                 _ctx.Flow.Finish(BenchFlow.Report);
                 _last = "Enviado às " + DateTime.Now.ToString("HH:mm", Fmt.Culture) + ": computador " +
                     done.ComputerName.Or("nº " + done.ComputerId) + " atualizado" +

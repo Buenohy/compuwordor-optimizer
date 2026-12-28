@@ -181,6 +181,9 @@ namespace CMOptimizer.Services
                 sb.Append("<h2>Ficha técnica</h2>\n<pre>").Append(Esc(spec)).Append("</pre>\n");
             if (extras.NotebookText is { Length: > 0 } notebook)
                 sb.Append("<h2>Checklist do notebook</h2>\n<pre>").Append(Esc(notebook)).Append("</pre>\n");
+            if (extras.SmartFull is { Length: > 0 } smart)
+                sb.Append("<h2>SMART completo <small>todos os atributos; o valor normalizado deve ficar acima do limite</small></h2>\n<pre>")
+                  .Append(Esc(smart)).Append("</pre>\n");
         }
 
         // ---------- tijolos ----------
@@ -211,26 +214,29 @@ namespace CMOptimizer.Services
             return sb.ToString();
         }
 
+        // A paleta é a do próprio CMOptimizer (tema claro): Accent #0A7A90, Ok #14845A,
+        // Attention #E09A2B, Critical #DB5A4A, AccentSoft #CFEAF0 — o relatório sai com a cara da casa.
         private const string Css = @"
 body { font-family: 'Segoe UI', sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
-h1 { font-size: 22px; border-bottom: 2px solid #0a5c36; padding-bottom: 8px; }
-h2 { font-size: 16px; margin: 22px 0 6px; }
+h1 { font-size: 22px; color: #0A7A90; border-bottom: 2px solid #0A7A90; padding-bottom: 8px; }
+h2 { font-size: 16px; margin: 22px 0 6px; color: #0A7A90; }
 h2 small { color: #666; font-weight: normal; font-size: 12px; }
 .meta { line-height: 1.6; }
 .muted { color: #666; }
+a { color: #0A7A90; }
 .verdicts { display: flex; gap: 16px; flex-wrap: wrap; }
-.phase { flex: 1; min-width: 240px; border: 1px solid #ddd; border-radius: 8px; padding: 4px 14px 10px; }
+.phase { flex: 1; min-width: 240px; border: 1px solid #9ED3DF; border-radius: 8px; padding: 4px 14px 10px; }
 .phase h2 { margin-top: 8px; }
 .badge { display: inline-block; padding: 3px 12px; border-radius: 12px; color: #fff; font-weight: 600; }
-.badge.ok { background: #1e7e34; } .badge.warn { background: #c77700; } .badge.bad { background: #c0392b; }
+.badge.ok { background: #14845A; } .badge.warn { background: #E09A2B; } .badge.bad { background: #DB5A4A; }
 .badge.muted { background: #888; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { border: 1px solid #ddd; padding: 5px 10px; text-align: left; vertical-align: top; }
-tr > th:first-child { width: 40%; background: #f6f6f6; font-weight: 600; }
-tr:first-child th { background: #eee; }
+th, td { border: 1px solid #BFDFE7; padding: 5px 10px; text-align: left; vertical-align: top; }
+tr > th:first-child { width: 40%; background: #EAF5F8; font-weight: 600; }
+tr:first-child th { background: #CFEAF0; color: #073A44; }
 ul { margin: 6px 0; padding-left: 20px; }
-pre { background: #f6f6f6; border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px; font-size: 12px; white-space: pre-wrap; }
-.foot { color: #888; font-size: 12px; margin-top: 28px; border-top: 1px solid #ddd; padding-top: 8px; }
+pre { background: #F2F8FA; border: 1px solid #BFDFE7; border-radius: 6px; padding: 10px 12px; font-size: 12px; white-space: pre-wrap; }
+.foot { color: #888; font-size: 12px; margin-top: 28px; border-top: 1px solid #BFDFE7; padding-top: 8px; }
 @media print { body { margin: 0; } .phase { break-inside: avoid; } }
 ";
     }

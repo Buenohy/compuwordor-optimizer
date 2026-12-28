@@ -13,6 +13,8 @@ namespace CMOptimizer.Services
     {
         public int ComputerId { get; set; }
         public string ComputerName { get; set; } = "";
+        /// <summary>O que foi enviado, para a tela contar: "entrada", "saída" ou "entrada+saída".</summary>
+        public string Phase { get; set; } = "";
         public int HtmlDocumentId { get; set; }
         public int JsonDocumentId { get; set; }
         public bool TicketLinked { get; set; }
@@ -39,11 +41,15 @@ namespace CMOptimizer.Services
             // Primeiro os campos, que importam mais; reenvio atualiza a mesma linha, sem duplicar.
             await glpi.SaveFields(BenchFields.Container, pc.Id, BenchFields.For(entry, exit, extras), ct).ConfigureAwait(false);
 
-            string title = "Bancada" + (ticket.Trim().Length > 0 ? " OS " + ticket.Trim() : "") + " — " + last.Computer.Name.Or("computador");
+            // A fase e a hora entram no nome: reenviar cria OUTRO documento e o histórico fica no GLPI.
+            var (phase, phaseLabel) = entry != null && exit != null ? ("completa", "entrada+saída")
+                : exit != null ? ("saida", "saída") : ("entrada", "entrada");
+            string title = "Bancada" + (ticket.Trim().Length > 0 ? " OS " + ticket.Trim() : "") +
+                " (" + phaseLabel + ") — " + last.Computer.Name.Or("computador");
             string baseName = "bancada_" + Safe(ticket.Trim().Length > 0 ? "os" + ticket : last.Computer.Serial).Or("pc") +
-                "_" + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+                "_" + phase + "_" + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
 
-            var outcome = new BenchSendOutcome { ComputerId = pc.Id, ComputerName = pc.Name };
+            var outcome = new BenchSendOutcome { ComputerId = pc.Id, ComputerName = pc.Name, Phase = phaseLabel };
             outcome.HtmlDocumentId = await glpi.UploadDocument(title, baseName + ".html",
                 Encoding.UTF8.GetBytes(BenchHtml.Render(entry, exit, extras)), ct).ConfigureAwait(false);
             await glpi.LinkDocument(outcome.HtmlDocumentId, "Computer", pc.Id, ct).ConfigureAwait(false);

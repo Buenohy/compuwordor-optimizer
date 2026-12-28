@@ -28,6 +28,21 @@ namespace CMOptimizer.Services
         /// <summary>Só os dígitos do nº da OS: "OS nº 14.181" vira "14181".</summary>
         internal static string Digits(string s) => string.Concat(s.Where(char.IsDigit));
 
+        /// <summary>
+        /// "João D'Ávila" vira "joao d'avila": minúsculas e sem acento, do jeito que os nomes vivem no
+        /// GLPI. Diferente do Slug, preserva espaços e pontuação — é para texto digitado, não para arquivo.
+        /// </summary>
+        internal static string PlainLower(string text)
+        {
+            var sb = new StringBuilder(text.Length);
+            foreach (var c in text.Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString().Normalize(NormalizationForm.FormC);
+        }
+
         /// <summary>Minúsculas sem acento; o que não é letra nem número vira um hífen só.</summary>
         internal static string Slug(string s)
         {

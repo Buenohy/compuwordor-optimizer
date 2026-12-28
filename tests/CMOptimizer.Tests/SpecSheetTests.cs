@@ -34,8 +34,8 @@ namespace CMOptimizer.Tests
                 new SpecDisk
                 {
                     Model = "Samsung SSD 970 EVO 500GB", Maker = "Samsung", Kind = "NVMe", SizeBytes = 500107862016,
-                    HealthPct = 98, HealthWord = "OK", TempC = 38, UsedBytes = 120L << 30, FreeBytes = 346L << 30,
-                    Hours = 10000, WrittenBytes = 15L << 40, WrittenApprox = false
+                    HealthPct = 98, HealthWord = "saudável", TempC = 38, UsedBytes = 120L << 30, FreeBytes = 346L << 30,
+                    Hours = 10000, WrittenBytes = 15L << 40, WrittenApprox = false, StartStop = 1203
                 }
             },
             WindowsName = "Windows 10 Pro 22H2",
@@ -59,7 +59,7 @@ namespace CMOptimizer.Tests
                 "X Placa de Vídeo Integrada: (Modelo: Intel UHD Graphics 630)",
                 "X Placa Mãe: (Marca: ASUS) (Modelo: PRIME B360M-A) | 4 Slots de memória ram",
                 "X Memória RAM: (Marca: Kingston) 8 GB DDR4 2666MHz Serial Number: 12345678 + (Marca: Crucial) 8 GB DDR4 2666MHz Serial Number: ABCD1234",
-                "X Armazenamento NVMe: (Marca: Samsung) (Modelo: Samsung SSD 970 EVO 500GB) 466 GB | Saúde 98% (OK) | Temperatura 38 °C | 120 GB Usados | 346 GB Livres | Tempo Ligado: 416 dias, 16 horas | Gravação na vida toda 15,0 TB",
+                "X Armazenamento NVMe: ((Marca: Samsung) (Modelo: Samsung SSD 970 EVO 500GB) 466 GB | Saúde 98% (saudável) | Temperatura 38°C | 120 GB Usados | 346 GB Livres | Tempo Ligado: 416 dias, 16 horas | Gravação na vida toda 15,0 TB | Inícios/paradas: 1.203)",
                 "X Bateria 3V: _____ (medir com multímetro)",
                 "X Sistema Operacional: Windows 10 Pro 22H2 | Versão 19045.3803 | UEFI, Secure Boot ligado",
                 "X Fonte: (Marca: _____) | (Modelo: _____) | ____W (etiqueta)",
@@ -174,8 +174,68 @@ namespace CMOptimizer.Tests
         [Test]
         public void Disco_sem_percentual_de_saude_mostra_so_a_palavra()
         {
-            var d = new SpecData { Disks = { new SpecDisk { Model = "WD Blue 1TB", Maker = "WD", Kind = "HD", SizeBytes = 1000204886016, HealthWord = "OK" } } };
-            Assert.That(SpecSheet.Text(d), Does.Contain("X Armazenamento HD: (Marca: WD) (Modelo: WD Blue 1TB) 932 GB | Saúde (OK)"));
+            var d = new SpecData { Disks = { new SpecDisk { Model = "WD Blue 1TB", Maker = "WD", Kind = "HD", SizeBytes = 1000204886016, HealthWord = "saudável" } } };
+            Assert.That(SpecSheet.Text(d), Does.Contain("X Armazenamento HD: ((Marca: WD) (Modelo: WD Blue 1TB) 932 GB | Saúde: saudável)"));
+        }
+
+        [Test]
+        public void Linha_do_disco_no_formato_do_hd_sentinel_com_tudo_preenchido()
+        {
+            var d = new SpecData
+            {
+                Disks =
+                {
+                    new SpecDisk
+                    {
+                        Model = "SA400S37240G", Maker = "Kingston", Kind = "SSD", SizeBytes = 240L << 30,
+                        HealthPct = 94, HealthWord = "saudável", TempC = 34, UsedBytes = 120L << 30, FreeBytes = 103L << 30,
+                        Hours = 123 * 24 + 7, WrittenBytes = 15L << 40, WrittenApprox = true, StartStop = 3482
+                    }
+                }
+            };
+            Assert.That(SpecSheet.Text(d), Does.Contain(
+                "X Armazenamento SSD: ((Marca: Kingston) (Modelo: SA400S37240G) 240 GB | Saúde 94% (saudável) | " +
+                "Temperatura 34°C | 120 GB Usados | 103 GB Livres | Tempo Ligado: 123 dias, 7 horas | " +
+                "Gravação na vida toda 15,0 TB (aprox.) | Inícios/paradas: 3.482)"),
+                "o % da vida restante sai uma vez só, na Saúde");
+        }
+
+        [Test]
+        public void Hd_com_menos_de_um_dia_ligado_imprime_so_as_horas()
+        {
+            var d = new SpecData
+            {
+                Disks =
+                {
+                    new SpecDisk
+                    {
+                        Model = "WD10EZEX", Maker = "WD", Kind = "HD", SizeBytes = 1000204886016,
+                        HealthWord = "atenção", TempC = 41, Hours = 12, StartStop = 9541
+                    }
+                }
+            };
+            Assert.That(SpecSheet.Text(d), Does.Contain(
+                "X Armazenamento HD: ((Marca: WD) (Modelo: WD10EZEX) 932 GB | Saúde: atenção | Temperatura 41°C | " +
+                "Tempo Ligado: 12 horas | Inícios/paradas: 9.541)"));
+        }
+
+        [Test]
+        public void Disco_quase_vazio_nao_deixa_separador_orfao()
+        {
+            var d = new SpecData { Disks = { new SpecDisk { Model = "SSD Genérico", Kind = "SSD" } } };
+            Assert.That(SpecSheet.Text(d), Does.Contain("X Armazenamento SSD: ((Modelo: SSD Genérico))" + Environment.NewLine));
+            Assert.That(SpecSheet.Text(new SpecData { Disks = { new SpecDisk() } }),
+                Does.Contain("X Armazenamento: _____" + Environment.NewLine), "sem dado nenhum, tracinhos sem parênteses vazios");
+        }
+
+        [Test]
+        public void Linha_da_fonte_ganha_o_selo_so_quando_preenchido()
+        {
+            var d = new SpecData { PsuMaker = "Corsair", PsuModel = "RM650", PsuWatts = "650", PsuSeal = "80 Plus Gold" };
+            Assert.That(SpecSheet.Text(d), Does.Contain(
+                "X Fonte: (Marca: Corsair) | (Modelo: RM650) | 650W (etiqueta) | (Selo: 80 Plus Gold)" + Environment.NewLine));
+            Assert.That(SpecSheet.Text(new SpecData()), Does.Contain(
+                "X Fonte: (Marca: _____) | (Modelo: _____) | ____W (etiqueta)" + Environment.NewLine), "sem selo, a linha fica como era");
         }
 
         [Test]

@@ -485,6 +485,40 @@ Abas novas em `Views/Bench/`: `SpecTab`, `PortsTab`, `NotebookTab`, `LogsTab` (c
   contra o `\\fs` (hoje o teste prova scan + associação; o motor de velocidade entra depois), brilho máx/mín
   automático e leitor SD/óptico/biometria da lista "baratos".
 
+**Correções pós-teste real (28/12, pedido do Gabriel)** — ENTREGUES:
+1. Corrida sem temperatura de CPU: o leitor de sensores (PawnIO) nunca era oferecido na bancada — a RunTab ganhou
+   aviso + botão "Instalar o leitor de sensores" (mesmo fluxo da página Temperatura: confirmação, download oficial
+   assinado, progresso; sem admin reabre elevado JÁ no modo bancada — `Elevate` preserva o `BenchFlag`). O "Limpar
+   vestígios" já desinstalava; agora o ciclo fecha.
+2. Tema escuro: RadioButton "cru" (Entrada/Saída da Corrida) ficava com texto preto — Styles.xaml ganhou estilo
+   IMPLÍCITO de RadioButton (bolinha Accent, Foreground do tema), espelho do implícito do CheckBox; os estilos
+   nomeados (Tab/NavItem/Choice...) continuam vencendo onde são aplicados.
+3. Relatório HTML nas cores do app (decisão do Gabriel: as do tema claro): h1/h2/links #0A7A90, th #CFEAF0/#EAF5F8,
+   badges #14845A/#E09A2B/#DB5A4A.
+4. Reenvio ao GLPI: campos fazem upsert (nunca duplicam), mas anexo duplicaria — decisão do Gabriel: "manter os
+   dois" com versionamento. O nome do documento ganhou FASE + data/hora (`bancada_osX_entrada_20261228-1430`),
+   o título ganhou "(entrada)"/"(saída)"/"(entrada+saída)", `extras.envios` guarda o histórico (sobrevive a
+   desligar/ligar), o Enviar pede confirmação listando os envios anteriores e o resumo da aba mostra o último.
+5. Ficha: bateria 3V numa linha e a fonte inteira na de baixo; campo novo "Fonte — selo" (80 Plus...) →
+   `extras.fonte_selo` → linha da Fonte com `(Selo: ...)`.
+6. Agente GLPI: pessoa/empresa só minúsculas sem acento — o campo corrige na hora (FormD sem NonSpacingMark +
+   minúsculas), preserva o cursor e avisa no status; `PlainLower` testado.
+7. Discos da ficha no formato HD Sentinel (agente): `(Marca) (Modelo) tamanho | Saúde X% (palavra) | Temperatura |
+   Usados/Livres | Tempo Ligado: N dias, M horas | Gravação na vida toda | Inícios/paradas` (attr 4→12,
+   NVMe power_cycles); temperatura com RESERVA via `DiskHeat.Read()` (STORAGE_TEMPERATURE/NVMe direto do Windows)
+   quando o smartctl falta — era por isso que "não pegava a temperatura do armazenamento".
+8. Marcas de memória manuais: `GlpiSession.MemoryMakers()` (DeviceMemory, expand_dropdowns, páginas de 200,
+   dedup; 400 ERROR_RANGE_EXCEED_TOTAL = lista vazia) + um combo editável POR PENTE na Ficha (lista do GLPI quando
+   a sessão está aberta; offline digita livre); a escolha vive em `extras.ram_marcas` e vence o SMBIOS ao montar.
+9. SMART completo estilo Victoria/HD Sentinel (pedido final do dia): `SmartCtl` agora guarda a tabela SATA INTEIRA
+   (`SmartData.Attrs`: id, nome, valor, pior, limite, when_failed, bruto formatado) e a página NVMe crua
+   (`NvmeLog`); `SmartCtl.FullTable()` imprime colunas alinhadas `ID Atributo Valor Pior Limite Estado Bruto`
+   (Estado: ok / FALHOU AGORA quando when_failed=now ou Valor≤Limite / "já falhou") — o LIMITE é o "quanto teria
+   que ser": o valor normalizado deve ficar ACIMA dele; NVMe sai como página de saúde em português (reserva com
+   limite, lidos/gravados em bytes, desligamentos inseguros, erros de mídia...). A Ficha monta por disco →
+   `extras.smart_completo` → botão "Copiar SMART completo" + seção `<pre>` no anexo HTML. Nunca vira campo no
+   GLPI (é grande); vive no anexo versionado.
+
 **Decisões 28/12**: Wi-Fi com conexão opcional (senha digitada na hora, nunca salva); GLPI = anexo + 6 campos de
 resumo; prioridade Ficha/BitLocker → Backup → Portas → Notebook; **observação do técnico em todo item de teste**;
 câmera só preview (nada salvo); estufamento da bateria como item manual de segurança; **compatível do Windows 7 ao

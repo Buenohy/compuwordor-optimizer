@@ -40,8 +40,9 @@ namespace CMOptimizer.Services
         /// <summary>"NVMe", "SSD" ou "HD".</summary>
         public string Kind { get; set; } = "";
         public long SizeBytes { get; set; }
+        /// <summary>Vida restante em %; nulo quando a peça não informa (caso típico de HD).</summary>
         public int? HealthPct { get; set; }
-        /// <summary>"OK", "Atenção" ou "Falhando".</summary>
+        /// <summary>Veredito pronto da aba: "saudável", "atenção" ou "falhando". A ficha não recalcula régua.</summary>
         public string HealthWord { get; set; } = "";
         public double? TempC { get; set; }
         public long? UsedBytes { get; set; }
@@ -50,6 +51,8 @@ namespace CMOptimizer.Services
         public long? WrittenBytes { get; set; }
         /// <summary>O disco não conta a gravação direto e o número veio de uma conta aproximada.</summary>
         public bool WrittenApprox { get; set; }
+        /// <summary>Contagem de inícios/paradas do smartctl; típica de HD, mas sai sempre que houver o dado.</summary>
+        public long? StartStop { get; set; }
     }
 
     /// <summary>Tudo que a ficha técnica da ordem de serviço imprime, já coletado ou preenchido por fora.</summary>
@@ -83,6 +86,8 @@ namespace CMOptimizer.Services
         public string PsuMaker { get; set; } = "";
         public string PsuModel { get; set; } = "";
         public string PsuWatts { get; set; } = "";
+        /// <summary>Selo de eficiência da fonte ("80 Plus Gold"), também preenchido à mão pela aba.</summary>
+        public string PsuSeal { get; set; } = "";
     }
 
     /// <summary>
@@ -303,7 +308,8 @@ namespace CMOptimizer.Services
             foreach (var disk in d.Disks) sb.AppendLine(DiskLine(disk));
             sb.AppendLine("X Bateria 3V: " + d.CmosBattery.Or("_____") + " (medir com multímetro)");
             sb.AppendLine("X Sistema Operacional: " + Join(" | ", d.WindowsName, Prefixed("Versão ", d.WindowsVersion), Firmware(d)).Or("_____"));
-            sb.AppendLine($"X Fonte: (Marca: {d.PsuMaker.Or("_____")}) | (Modelo: {d.PsuModel.Or("_____")}) | {d.PsuWatts.Or("____")}W (etiqueta)");
+            sb.AppendLine($"X Fonte: (Marca: {d.PsuMaker.Or("_____")}) | (Modelo: {d.PsuModel.Or("_____")}) | " +
+                $"{d.PsuWatts.Or("____")}W (etiqueta)" + Prefixed(" | ", Mark("Selo", d.PsuSeal)));
             if (d.BitLockerLine.Length > 0) sb.AppendLine("X BitLocker: " + d.BitLockerLine);
             if (d.BatteryLine.Length > 0) sb.AppendLine("X Bateria: " + d.BatteryLine);
             var extras = Extras(d);
@@ -350,20 +356,23 @@ namespace CMOptimizer.Services
             m.Mhz > 0 ? m.Mhz + "MHz" : "",
             Prefixed("Serial Number: ", m.Serial));
 
+        /// <summary>A linha do disco no padrão que o técnico copia do HD Sentinel, com o conteúdo entre parênteses.</summary>
         private static string DiskLine(SpecDisk d)
         {
+            // Com o %, a Saúde já é a vida restante estimada: o número sai uma vez só, sem pedaço repetido.
             var health =
                 d.HealthPct is { } pct ? "Saúde " + pct + "%" + (d.HealthWord.Length > 0 ? $" ({d.HealthWord})" : "") :
-                d.HealthWord.Length > 0 ? $"Saúde ({d.HealthWord})" : "";
+                d.HealthWord.Length > 0 ? "Saúde: " + d.HealthWord : "";
             var text = Join(" | ",
                 Join(" ", Mark("Marca", d.Maker), Mark("Modelo", d.Model), d.SizeBytes > 0 ? Fmt.Whole(d.SizeBytes) : ""),
                 health,
-                d.TempC is { } t ? "Temperatura " + t.ToString("0.#", Fmt.Culture) + " °C" : "",
+                d.TempC is { } t ? "Temperatura " + t.ToString("0.#", Fmt.Culture) + "°C" : "",
                 d.UsedBytes is { } u ? Fmt.Bytes(u) + " Usados" : "",
                 d.FreeBytes is { } f ? Fmt.Bytes(f) + " Livres" : "",
-                d.Hours is { } h ? $"Tempo Ligado: {h / 24} dias, {h % 24} horas" : "",
-                d.WrittenBytes is { } w ? "Gravação na vida toda " + Fmt.Bytes(w) + (d.WrittenApprox ? " (aprox.)" : "") : "");
-            return "X Armazenamento" + Prefixed(" ", d.Kind) + ": " + text.Or("_____");
+                d.Hours is { } h ? "Tempo Ligado: " + (h < 24 ? h + " horas" : $"{h / 24} dias, {h % 24} horas") : "",
+                d.WrittenBytes is { } w ? "Gravação na vida toda " + Fmt.Bytes(w) + (d.WrittenApprox ? " (aprox.)" : "") : "",
+                d.StartStop is { } ss ? "Inícios/paradas: " + Fmt.Number(ss) : "");
+            return "X Armazenamento" + Prefixed(" ", d.Kind) + ": " + (text.Length > 0 ? "(" + text + ")" : "_____");
         }
 
         private static string Firmware(SpecData d)

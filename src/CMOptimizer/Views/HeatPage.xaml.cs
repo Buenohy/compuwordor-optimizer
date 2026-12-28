@@ -143,18 +143,18 @@ namespace CMOptimizer.Views
         private async Task Install()
         {
             if (_installing || SensorDriver.Installed(S.Registry)) return;
-            _installing = S.Heat.Hold = true;
+            _installing = true;
             GapBox.Visibility = Busy.Visibility = Visibility.Visible;
             GapButton.Visibility = Visibility.Collapsed;
             try
             {
                 await Do(GapButton, async () =>
                 {
-                    var r = await Task.Run(() => SensorDriver.Install(S.Registry, (text, part) => Dispatcher.BeginInvoke(new Action(() => { GapText.Text = text + (part is { } p ? ", " + Fmt.Percent(p) : "") + "."; Busy.Value = part; }))));
+                    var r = await SensorDriver.InstallHeld(S, (text, part) => Dispatcher.BeginInvoke(new Action(() => { GapText.Text = text + (part is { } p ? ", " + Fmt.Percent(p) : "") + "."; Busy.Value = part; })));
                     if (!r.Ok) Warn(r.Message); else if (r.Reboot) Warn(r.Message); else Toast("Leitor instalado. As temperaturas aparecem em alguns segundos.");
                 });
             }
-            finally { _installing = S.Heat.Hold = false; Busy.Value = null; Show(); }
+            finally { _installing = false; Busy.Value = null; Show(); }
         }
     }
 }

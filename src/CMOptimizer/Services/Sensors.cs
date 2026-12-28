@@ -31,6 +31,17 @@ namespace CMOptimizer.Services
         public static bool Installed(IRegistryStore reg) => Version.TryParse(reg.GetText(Hive.LocalMachine, Key, "DisplayVersion"), out var v) && v.Major >= 2;
 
         /// <summary>Baixa do site oficial, confere e instala. Precisa de administrador.</summary>
+        /// <summary>
+        /// O Install com o monitor de calor em espera e fora da thread da tela: a coreografia é UMA para
+        /// todas as telas (página Temperatura e bancada); cada uma só desenha o progresso do seu jeito.
+        /// </summary>
+        public static async Task<InstallResult> InstallHeld(AppServices s, Action<string, double?> step, CancellationToken ct = default)
+        {
+            s.Heat.Hold = true;
+            try { return await Task.Run(() => Install(s.Registry, step, ct)).ConfigureAwait(false); }
+            finally { s.Heat.Hold = false; }
+        }
+
         public static async Task<InstallResult> Install(IRegistryStore reg, Action<string, double?> step, CancellationToken ct = default)
         {
             if (Installed(reg)) return new InstallResult { Ok = true, Message = "Já instalado." };

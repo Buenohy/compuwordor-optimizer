@@ -86,5 +86,33 @@ namespace CMOptimizer.Tests
         {
             Tests = tests.Select(t => new TagTest { Pattern = t.Pattern, Exact = t.Exact }).ToList()
         };
+
+        // ---------- a marca escolhida pelo técnico vence a do SMBIOS ----------
+
+        [Test]
+        public void Marca_de_pente_escolhida_vence_a_do_inventario()
+        {
+            var d = new SpecData();
+            d.Ram.Add(new SpecRam { Maker = "" });
+            d.Ram.Add(new SpecRam { Maker = "Samsung" });
+            d.Ram.Add(new SpecRam { Maker = "" });
+            SpecTab.ApplyRamMakers(d, "Kingston|Crucial|");
+            Assert.That(d.Ram[0].Maker, Is.EqualTo("Kingston"));
+            Assert.That(d.Ram[1].Maker, Is.EqualTo("Crucial"), "a escolha do técnico vale mais que o SMBIOS");
+            Assert.That(d.Ram[2].Maker, Is.EqualTo(""), "pedaço vazio não apaga nem inventa");
+            SpecTab.ApplyRamMakers(d, null);
+            Assert.That(d.Ram[0].Maker, Is.EqualTo("Kingston"), "sem escolha guardada, nada muda");
+        }
+
+        // ---------- pessoa e empresa entram minúsculas e sem acento ----------
+
+        [Test]
+        public void Pessoa_e_empresa_perdem_maiusculas_e_acentos()
+        {
+            Assert.That(BenchNaming.PlainLower("João D'Ávila"), Is.EqualTo("joao d'avila"));
+            Assert.That(BenchNaming.PlainLower("AÇOUGUE São José"), Is.EqualTo("acougue sao jose"));
+            Assert.That(BenchNaming.PlainLower("ja minusculo 123"), Is.EqualTo("ja minusculo 123"), "o que já está certo passa reto");
+            Assert.That(BenchNaming.PlainLower(""), Is.EqualTo(""));
+        }
     }
 }

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -22,9 +24,13 @@ namespace CMOptimizer.Views.Bench
         private readonly TextBox _psuMaker = new TextBox { Width = 120 };
         private readonly TextBox _psuModel = new TextBox { Width = 150 };
         private readonly TextBox _psuWatts = new TextBox { Width = 70 };
+        private readonly TextBox _psuSeal = new TextBox { Width = 120, ToolTip = "80 Plus, 80 Plus Bronze, Gold..." };
+        private readonly WrapPanel _ramRow = new WrapPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
+        private readonly List<ComboBox> _ramBoxes = new List<ComboBox>();
         private readonly Button _build = new Button { Content = "Montar a ficha" };
         private readonly Button _copy = new Button { Content = "Copiar ficha", Margin = new Thickness(8, 0, 0, 0), IsEnabled = false };
         private readonly Button _copyList = new Button { Content = "Copiar checklist", Margin = new Thickness(8, 0, 0, 0), Visibility = Visibility.Collapsed };
+        private readonly Button _copySmart = new Button { Content = "Copiar SMART completo", Margin = new Thickness(8, 0, 0, 0), IsEnabled = false, ToolTip = "Todos os atributos com valor, pior, limite e bruto (estilo Victoria/HD Sentinel); vai também no anexo HTML." };
         private readonly TextBlock _status = BenchUi.Status();
         private readonly TextBox _sheet = Box();
         private readonly TextBox _checklist = Box();
@@ -38,6 +44,7 @@ namespace CMOptimizer.Views.Bench
             _psuMaker.Text = ctx.Extras.PsuMaker ?? "";
             _psuModel.Text = ctx.Extras.PsuModel ?? "";
             _psuWatts.Text = ctx.Extras.PsuWatts ?? "";
+            _psuSeal.Text = ctx.Extras.PsuSeal ?? "";
             if (ctx.Extras.SpecText is { } kept)
             {
                 _sheet.Text = kept;
@@ -54,20 +61,31 @@ namespace CMOptimizer.Views.Bench
             _build.Click += async (_, _) => await BenchUi.Guard(Build, _build, _copy, _copyList);
             _copy.Click += (_, _) => CopySheet();
             _copyList.Click += (_, _) => CopyChecklist();
+            _copySmart.IsEnabled = ctx.Extras.SmartFull is { Length: > 0 };
+            _copySmart.Click += (_, _) =>
+            {
+                if (_ctx.Extras.SmartFull is { Length: > 0 } full) BenchUi.Copy(full, "SMART completo copiado.");
+            };
 
-            var manual = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            manual.Children.Add(BenchUi.Field("Bateria 3V (multímetro)", _cmos));
-            manual.Children.Add(BenchUi.Field("Fonte — marca", _psuMaker));
-            manual.Children.Add(BenchUi.Field("Fonte — modelo", _psuModel));
-            manual.Children.Add(BenchUi.Field("Fonte — watts", _psuWatts));
+            // A bateria numa linha e a fonte inteira na de baixo, como o Gabriel pediu (28/12).
+            var cmosRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            cmosRow.Children.Add(BenchUi.Field("Bateria 3V (multímetro)", _cmos));
+            var psuRow = new WrapPanel { Orientation = Orientation.Horizontal };
+            psuRow.Children.Add(BenchUi.Field("Fonte — marca", _psuMaker));
+            psuRow.Children.Add(BenchUi.Field("Fonte — modelo", _psuModel));
+            psuRow.Children.Add(BenchUi.Field("Fonte — watts", _psuWatts));
+            psuRow.Children.Add(BenchUi.Field("Fonte — selo (80 Plus...)", _psuSeal));
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
             buttons.Children.Add(_build);
             buttons.Children.Add(_copy);
+            buttons.Children.Add(_copySmart);
             buttons.Children.Add(_copyList);
 
             var root = new StackPanel();
-            root.Children.Add(manual);
+            root.Children.Add(cmosRow);
+            root.Children.Add(psuRow);
+            root.Children.Add(_ramRow);
             root.Children.Add(buttons);
             root.Children.Add(_status);
             root.Children.Add(_sheet);
@@ -99,18 +117,20 @@ namespace CMOptimizer.Views.Bench
             var x = _ctx.Extras;
             try
             {
-                var (data, battery) = await Task.Run(async () =>
+                var (data, battery, smartFull) = await Task.Run(async () =>
                 {
                     var d = SpecSheet.Collect(AppServices.Current);
                     d.CmosBattery = x.CmosBattery ?? "";
                     d.PsuMaker = x.PsuMaker ?? "";
                     d.PsuModel = x.PsuModel ?? "";
                     d.PsuWatts = x.PsuWatts ?? "";
+                    d.PsuSeal = x.PsuSeal ?? "";
                     d.BitLockerLine = x.BitLocker ?? "";
+                    ApplyRamMakers(d, x.RamMakers);
                     var b = BatteryInfo.Read();
                     if (b != null) d.BatteryLine = BatteryInfo.Line(b);
-                    await FillDisks(d).ConfigureAwait(false);
-                    return (d, b);
+                    var tables = await FillDisks(d).ConfigureAwait(false);
+                    return (d, b, tables);
                 });
 
                 _sheet.Text = SpecSheet.Text(data);
@@ -125,8 +145,13 @@ namespace CMOptimizer.Views.Bench
                 _ctx.Extras.SpecText = _sheet.Text;
                 _ctx.Extras.BatteryWearPct = battery?.WearPct;
                 _ctx.Extras.BatteryCycles = battery?.CycleCount;
+                _ctx.Extras.SmartFull = smartFull;
+                _copySmart.IsEnabled = smartFull is { Length: > 0 };
                 _ctx.KeepExtras();
-                _status.Text = $"Ficha pronta: {data.Disks.Count} disco(s), {data.Ram.Count} pente(s). Confira, ajuste e copie.";
+                // A ficha já está na tela; a busca de marcas no GLPI (rede) não atrasa quem só quer ler.
+                await RefreshRamBoxes(data);
+                _status.Text = $"Ficha pronta: {data.Disks.Count} disco(s), {data.Ram.Count} pente(s). Confira, ajuste e copie." +
+                    (data.Ram.Any(r => r.Maker.Length == 0) ? "\nPente sem marca? Escolha nos campos acima e monte de novo." : "");
                 _ctx.Flow.Finish(BenchFlow.Spec);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -137,9 +162,16 @@ namespace CMOptimizer.Views.Bench
         }
 
         /// <summary>Os discos com saúde: enumeração da corrida (sem o pendrive do kit) + smartctl + volumes.</summary>
-        private async Task FillDisks(SpecData d)
+        private async Task<string?> FillDisks(SpecData d)
         {
+            var full = new StringBuilder();
             var smart = SmartCtl.Locate(_ctx.ToolsFolder);
+            // Sem smartctl (ou disco que ele não alcança), a temperatura ainda sai: o Windows responde
+            // direto (STORAGE_TEMPERATURE / NVMe). A leitura abre handle em todo disco físico, então só
+            // roda se algum disco ficar sem temperatura — com smartctl no kit, nunca.
+            Dictionary<string, HeatReading>? fallback = null;
+            double? Fallback(int disk) =>
+                (fallback ??= DiskHeat.Read().ToDictionary(h => h.Key)).TryGetValue(DiskHeat.Key(disk), out var r) ? r.Now : null;
             foreach (var drive in BenchProbe.RealDrives(BenchProbe.KitDisk(_ctx.Folder)).OrderBy(x => x.Number))
             {
                 SmartData? sd = null;
@@ -158,14 +190,52 @@ namespace CMOptimizer.Views.Bench
                     SizeBytes = drive.Size,
                     HealthPct = sd?.Smart.LifeUsedPct is { } life ? 100 - life : null,
                     HealthWord = Health(sd),
-                    TempC = sd?.Temp,
+                    TempC = sd?.Temp ?? Fallback(drive.Number),
                     UsedBytes = used,
                     FreeBytes = free,
                     Hours = sd?.Hours,
+                    StartStop = sd?.StartStop,
                     WrittenBytes = sd?.WrittenBytes,
                     WrittenApprox = sd?.WrittenApprox ?? false
                 });
+                // A tabela SMART completa (estilo Victoria): todos os atributos, com o limite que o valor deve superar.
+                if (sd != null && SmartCtl.FullTable(sd) is { Length: > 0 } table)
+                {
+                    if (full.Length > 0) full.AppendLine();
+                    full.AppendLine($"=== Disco {drive.Number}: {model.Or("sem modelo")} ===");
+                    full.Append(table); // toda tabela não vazia já termina em quebra de linha
+                }
             }
+            return full.Length > 0 ? full.ToString() : null;
+        }
+
+        /// <summary>A marca que o técnico escolheu para cada pente vence a do SMBIOS (que muitas vezes vem vazia).</summary>
+        internal static void ApplyRamMakers(SpecData d, string? kept)
+        {
+            if (kept == null) return;
+            var makers = kept.Split('|');
+            for (int i = 0; i < d.Ram.Count && i < makers.Length; i++)
+                if (makers[i].Trim() is { Length: > 0 } m) d.Ram[i].Maker = m;
+        }
+
+        /// <summary>Um campo de marca por pente, com as marcas que o GLPI já conhece na lista (sessão aberta).</summary>
+        private async Task RefreshRamBoxes(SpecData d)
+        {
+            if (_ctx.MakerCatalog == null && _ctx.GlpiOpen is { } glpi)
+            {
+                try { _ctx.MakerCatalog = await glpi.MemoryMakers(); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("Ficha: marcas de memória do GLPI indisponíveis: " + ex.Message); }
+            }
+            _ramRow.Children.Clear();
+            _ramBoxes.Clear();
+            for (int i = 0; i < d.Ram.Count; i++)
+            {
+                var box = new ComboBox { IsEditable = true, Width = 140, Text = d.Ram[i].Maker };
+                if (_ctx.MakerCatalog is { Count: > 0 } makers) box.ItemsSource = makers;
+                _ramBoxes.Add(box);
+                _ramRow.Children.Add(BenchUi.Field($"Pente {i + 1} ({d.Ram[i].Slot.Or("slot ?")}) — marca", box));
+            }
+            _ramRow.Visibility = d.Ram.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>A mesma régua do campo "Disco estado" do GLPI: ficha e bloco nunca discordam do mesmo disco.</summary>
@@ -207,6 +277,9 @@ namespace CMOptimizer.Views.Bench
             _ctx.Extras.PsuMaker = OrNull(_psuMaker.Text);
             _ctx.Extras.PsuModel = OrNull(_psuModel.Text);
             _ctx.Extras.PsuWatts = OrNull(_psuWatts.Text);
+            _ctx.Extras.PsuSeal = OrNull(_psuSeal.Text);
+            if (_ramBoxes.Count > 0)
+                _ctx.Extras.RamMakers = OrNull(string.Join("|", _ramBoxes.Select(b => b.Text.Trim())).TrimEnd('|'));
             _ctx.KeepExtras();
         }
     }

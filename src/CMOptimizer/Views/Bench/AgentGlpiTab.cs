@@ -38,8 +38,8 @@ namespace CMOptimizer.Views.Bench
             _company.Text = ctx.CompanyName;
             RefreshName();
             _ticket.TextChanged += (_, _) => { _ctx.Ticket = _ticket.Text.Trim(); RefreshName(); };
-            _person.TextChanged += (_, _) => { _ctx.PersonName = _person.Text.Trim(); RefreshName(); };
-            _company.TextChanged += (_, _) => { _ctx.CompanyName = _company.Text.Trim(); RefreshName(); };
+            Plain(_person, v => _ctx.PersonName = v);
+            Plain(_company, v => _ctx.CompanyName = v);
             _tag.SelectionChanged += (_, _) => { if (_tag.SelectedItem is TagChoice c) _ctx.Tag = c.Tag; };
             _tech.SelectionChanged += (_, _) => { if (_tech.SelectedItem is TechChoice c) _ctx.Technician = c.User; };
             _load.Click += async (_, _) => await BenchUi.Guard(LoadLists, _load, _send);
@@ -66,6 +66,28 @@ namespace CMOptimizer.Views.Bench
 
         /// <summary>O "Tentar de novo" da página cai aqui: roda o agente e o registro de novo.</summary>
         public async void Retry() => await BenchUi.Guard(Register, _load, _send);
+
+        /// <summary>
+        /// Pessoa e empresa entram no nome composto do GLPI, que é todo minúsculo e sem acento: o campo
+        /// corrige na hora e avisa, em vez de deixar passar um valor que não casa lá.
+        /// </summary>
+        private void Plain(TextBox box, Action<string> keep)
+        {
+            box.TextChanged += (_, _) =>
+            {
+                var plain = BenchNaming.PlainLower(box.Text);
+                if (plain != box.Text)
+                {
+                    int at = box.SelectionStart;
+                    box.Text = plain; // redispara este handler já com o texto certo: keep e RefreshName rodam lá
+                    box.SelectionStart = Math.Min(at, plain.Length);
+                    _status.Text = "Aqui não pode letra maiúscula nem acento (os nomes no GLPI são minúsculos): corrigido.";
+                    return;
+                }
+                keep(box.Text.Trim());
+                RefreshName();
+            };
+        }
 
         /// <summary>
         /// A TAG que o técnico usa para cair nessa regra: o padrão dela (ou os padrões juntos, separados

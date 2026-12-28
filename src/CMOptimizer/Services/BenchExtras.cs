@@ -22,9 +22,18 @@ namespace CMOptimizer.Services
         /// <summary>A pasta de destino escolhida na aba Backup, lembrada pelo atendimento.</summary>
         [DataMember(Name = "backup_pasta", EmitDefaultValue = false)] public string? BackupFolder { get; set; }
 
+        /// <summary>Histórico dos envios ao GLPI deste atendimento (fase, hora, anexo): reenviar cria outro anexo, nunca apaga.</summary>
+        [DataMember(Name = "envios", EmitDefaultValue = false)] public System.Collections.Generic.List<string>? SendLog { get; set; }
+
+        /// <summary>A tabela SMART completa (estilo Victoria), montada na Ficha: vai no anexo HTML, nunca em campo.</summary>
+        [DataMember(Name = "smart_completo", EmitDefaultValue = false)] public string? SmartFull { get; set; }
+
         // Entradas manuais da ficha (etiqueta e multímetro), lembradas por atendimento.
         [DataMember(Name = "bateria_3v", EmitDefaultValue = false)] public string? CmosBattery { get; set; }
         [DataMember(Name = "fonte_marca", EmitDefaultValue = false)] public string? PsuMaker { get; set; }
+        [DataMember(Name = "fonte_selo", EmitDefaultValue = false)] public string? PsuSeal { get; set; }
+        /// <summary>Marca de cada pente separada por "|", na ordem dos slots: o inventário nem sempre traz e o técnico completa.</summary>
+        [DataMember(Name = "ram_marcas", EmitDefaultValue = false)] public string? RamMakers { get; set; }
         [DataMember(Name = "fonte_modelo", EmitDefaultValue = false)] public string? PsuModel { get; set; }
         [DataMember(Name = "fonte_watts", EmitDefaultValue = false)] public string? PsuWatts { get; set; }
     }
