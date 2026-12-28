@@ -20,6 +20,9 @@ namespace CMOptimizer
         public static string GlpiServer => Test("CMO_GLPI") ?? "https://app.compuword.com.br/front/inventory.php";
         public const string GlpiTag = "SuporteOS";
 
+        /// <summary>API REST do GLPI (apirest.php), que a página Bancada usa para gravar o atendimento.</summary>
+        public static string GlpiApiUrl => Test("CMO_GLPI_API") ?? "https://app.compuword.com.br/apirest.php";
+
         /// <summary>
         /// API do CRM que abre o chamado na fila de atividades. Vazio: o app não tenta, e o pedido segue só pelo WhatsApp.
         /// O formato do envio está em Services/SupportRequest.cs.
