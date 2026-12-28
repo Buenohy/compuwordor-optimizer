@@ -457,6 +457,17 @@ Abas novas em `Views/Bench/`: `SpecTab`, `PortsTab`, `NotebookTab`, `LogsTab` (c
   ficha e anexo. **Conferir na bancada**: 1º uso real contra o `\\fs` (flags confirmadas na doc da Sysinternals,
   não num PC ainda).
 - **Onda 6 — Portas**: USB guiado, jacks de áudio, saídas de vídeo, RJ45; resumo "Bancada portas" no GLPI.
+  **ENTREGUE 28/12**: `UsbTree` (SetupAPI + IOCTLs de hub; **structs do usbioctl.h com Pack = 1** — no
+  alinhamento natural o status era lido 1 byte adiante e toda porta parecia vazia, provado com bytes crus;
+  V2/conector só Win8+, falha silenciosa vira o padrão; fumaça real: 44 portas em 5 hubs, Type-C e internas
+  certos), `AudioJacks` + `SpeakerTone` + `MicMeter` (Core Audio com vtables conferidas; GeoLocation pelo enum
+  OFICIAL do ksmedia.h — 0xE = NotApplicable, comum em HDMI, fica vazio; presence detect só quando o codec
+  declara; VU por waveIn com buffers não gerenciados, nada gravado), `VideoOutputs` (QDC_ALL_PATHS com dedup
+  por LUID+alvo, nome via EDID, `Available` separado para fantasma; LVDS=6 e USB4=18 do wingdi.h real),
+  `LanLink` (NetworkInterface + ping no gateway). Aba Portas guiada por FOTOS COMPARADAS (poll 1,5 s, sem hook
+  de janela): pendrive porta a porta com beep e posição informada pelo técnico, porta morta manual, tom E/D,
+  VU, mapa de vídeo que acende no `DisplaySettingsChanged`, RJ45; resumo ≤ 240 (campo é varchar 255) e
+  detalhes por extenso no Copiar. Etapa `portas` opcional. Suíte: 628 testes, falhas só as ambientais.
 - **Onda 7 — Notebook**: tela, câmera, teclado, touchpad, som, microfone, Wi-Fi, Bluetooth; checklist de notebook
   completo no Copiar e no GLPI.
 
