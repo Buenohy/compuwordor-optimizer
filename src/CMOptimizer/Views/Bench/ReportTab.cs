@@ -21,6 +21,8 @@ namespace CMOptimizer.Views.Bench
         private readonly TextBlock _status;
         private readonly Button _view;
         private readonly Button _send;
+        private readonly Button _finish = new Button { Content = "Concluir atendimento" };
+        private readonly Button _wipe = new Button { Content = "Limpar vestígios", Margin = new Thickness(10, 0, 0, 0) };
         private string _last = "";
 
         public FrameworkElement Root { get; }
@@ -42,6 +44,15 @@ namespace CMOptimizer.Views.Bench
             buttons.Children.Add(_view);
             buttons.Children.Add(_send);
             root.Children.Add(buttons);
+
+            _finish.Click += FinishClick;
+            _finish.ToolTip = "Derruba a sessão do GLPI e a conexão ao servidor de arquivos. Nada é apagado.";
+            _wipe.Click += WipeClick;
+            _wipe.ToolTip = "Tira do PC do cliente o que o atendimento deixou: driver de sensores, dados fora do kit e a cópia do kit. O pendrive fica.";
+            var closing = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            closing.Children.Add(_finish);
+            closing.Children.Add(_wipe);
+            root.Children.Add(closing);
 
             _status = Text("", "Muted", top: 12);
             root.Children.Add(_status);
@@ -137,6 +148,60 @@ namespace CMOptimizer.Views.Bench
                 _ctx.Flow.Fail(BenchFlow.Report, ex.GetBaseException().Message);
                 throw;
             }
+        });
+
+        /// <summary>Fim do atendimento sem mexer no PC: derruba o GLPI e o servidor de arquivos.</summary>
+        private async void FinishClick(object sender, RoutedEventArgs e) => await Do((Button)sender, () =>
+        {
+            _ctx.EndService("atendimento concluído");
+            _last = "Atendimento concluído às " + DateTime.Now.ToString("HH:mm", Fmt.Culture) + ": GLPI e servidor de arquivos desconectados.";
+            Refresh();
+            Toast("Conexões do atendimento encerradas.");
+            return Task.CompletedTask;
+        });
+
+        /// <summary>Tira do PC do cliente o que o atendimento deixou. As pastas somem depois que o app fechar.</summary>
+        private async void WipeClick(object sender, RoutedEventArgs e) => await Do((Button)sender, async () =>
+        {
+            var shell = App.Current.Shell;
+            if (shell == null) return;
+            var s = AppServices.Current;
+            bool driver = SensorDriver.Installed(s.Registry);
+            if (driver && !Elevation.IsAdmin)
+            {
+                Warn("Remover o driver de sensores precisa do app aberto como administrador.");
+                return;
+            }
+            var targets = BenchCleanup.Targets();
+            if (!driver && targets.Count == 0)
+            {
+                _last = "Nada para limpar: sem driver de sensores instalado nem pastas fora do pendrive.";
+                Refresh();
+                return;
+            }
+            var parts = new System.Collections.Generic.List<string>();
+            if (driver) parts.Add("o leitor de sensores (PawnIO)");
+            parts.AddRange(targets);
+            var text = "Sai do PC: " + string.Join("; ", parts) + ". O pendrive não é tocado." +
+                (targets.Count > 0 ? "\n\nO app fecha ao concluir, para as pastas serem apagadas." : "");
+            if (!await shell.Ask("Limpar vestígios", text, "Limpar")) return;
+
+            _ctx.EndService("limpeza de vestígios");
+            if (driver)
+            {
+                s.Heat.Close(); // o auxiliar solta o driver antes da remoção
+                var r = await Task.Run(() => SensorDriver.Uninstall(s.Registry));
+                if (!r.Ok || r.Reboot) Warn(r.Message);
+            }
+            if (targets.Count > 0)
+            {
+                BenchCleanup.WipeAfterExit(targets);
+                App.Current.Quit();
+                return;
+            }
+            _last = "Vestígios limpos às " + DateTime.Now.ToString("HH:mm", Fmt.Culture) + ".";
+            Refresh();
+            Toast("Vestígios limpos.");
         });
 
         // A aba não é uma página (PageBase): os mesmos confortos, em miniatura.

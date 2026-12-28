@@ -1,0 +1,37 @@
+KIT DA BANCADA — CMOptimizer
+============================
+
+O que é
+-------
+Esta pasta é o kit que cada bancada leva no pendrive. Pode também ser copiada
+inteira para a área de trabalho do PC do cliente: tudo continua funcionando,
+e no fim o botão "Limpar vestígios" (aba Relatório) remove a cópia e o driver
+de sensores do PC.
+
+Como usar
+---------
+1. Dê dois cliques em bancada.bat (ele abre o app já na página Bancada e
+   guarda os dados do atendimento dentro desta pasta, em dados\).
+2. Siga as abas na ordem: Winget → Agente GLPI → Servidor → Corrida → Relatório.
+3. Para a corrida completa (varredura de superfície), abra como administrador.
+
+O que vai dentro
+----------------
+CMOptimizer.exe                      o app (compilação Release x64)
+bancada.bat                          abre com --bancada e dados no kit
+ferramentas-bancada\smartctl.exe     smartmontools 7.5 (GPL) — SMART e self-test
+ferramentas-bancada\memtest_vulkan.exe  v0.5.0 (zlib) — estresse de memória da GPU
+dados\                               criada no uso; relatórios e quadro do atendimento
+
+Conferência das ferramentas (SHA-256)
+-------------------------------------
+memtest_vulkan.exe  09E67704210762AE8D8AD70FE6D71275EEFBE815CC2C0658CD5AFC8E231D0DF6
+                    (github.com/GpuZelenograd/memtest_vulkan, release v0.5.0)
+smartctl.exe        B5DB94E5082C042BE44994B7A4FA8F7B5C8E713B2AB1C9A560D8F7A7995EA27D
+                    (instalador oficial smartmontools 7.5, winget)
+
+Para atualizar o kit
+--------------------
+Compile o app (dotnet build src\CMOptimizer -c Release) e copie o
+CMOptimizer.exe novo por cima. As ferramentas só mudam quando você quiser:
+baixe das fontes oficiais acima e atualize os SHA-256 aqui.

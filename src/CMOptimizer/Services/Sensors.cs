@@ -47,6 +47,33 @@ namespace CMOptimizer.Services
             }
             finally { AdminFolder.Delete(dir); }
         }
+
+        /// <summary>
+        /// Remove o driver pelo desinstalador que ele registrou no Windows (o "Limpar vestígios" da
+        /// bancada usa isto). Precisa de administrador; feche o leitor de sensores antes.
+        /// </summary>
+        public static async Task<InstallResult> Uninstall(IRegistryStore reg, CancellationToken ct = default)
+        {
+            if (!Installed(reg)) return new InstallResult { Ok = true, Message = "O leitor de sensores já não está instalado." };
+            var quiet = reg.GetText(Hive.LocalMachine, Key, "QuietUninstallString");
+            var line = quiet is { Length: > 0 } ? quiet : reg.GetText(Hive.LocalMachine, Key, "UninstallString");
+            if (line is not { Length: > 0 }) return new InstallResult { Message = "O Windows não registrou o desinstalador do PawnIO. Remova por Aplicativos do Windows." };
+            var (exe, args) = SplitCommand(line);
+            // Sem o comando silencioso registrado, o pedido de silêncio vai no padrão do instalador dele.
+            var r = await Runner.Run(exe, quiet is { Length: > 0 } ? args : (args + " -silent").Trim(), null, ct, null, null, 5 * 60_000);
+            if (Installed(reg)) return new InstallResult { Message = $"O PawnIO não saiu (código {Fmt.Code(r.ExitCode)}). Remova por Aplicativos do Windows." };
+            return new InstallResult { Ok = true, Reboot = r.ExitCode == 3010, Message = "Leitor de sensores removido." };
+        }
+
+        /// <summary>Separa o executável dos argumentos num comando registrado, com ou sem aspas.</summary>
+        internal static (string Exe, string Args) SplitCommand(string line)
+        {
+            line = line.Trim();
+            if (line.StartsWith("\"", StringComparison.Ordinal) && line.IndexOf('"', 1) is var end and > 0)
+                return (line.Substring(1, end - 1), line.Substring(end + 1).Trim());
+            int space = line.IndexOf(' ');
+            return space < 0 ? (line, "") : (line.Substring(0, space), line.Substring(space + 1).Trim());
+        }
     }
 
     /// <summary>

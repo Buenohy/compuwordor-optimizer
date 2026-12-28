@@ -7,3 +7,8 @@ instalador/baixados/
 
 # A chave que assina as atualizações nunca vai para o GitHub.
 chave/
+
+# Kit da bancada: binarios montados localmente, fora do git (os textos sao versionados).
+kit/*.exe
+kit/ferramentas-bancada/
+kit/dados/
