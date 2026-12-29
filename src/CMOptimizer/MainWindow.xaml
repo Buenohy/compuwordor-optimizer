@@ -54,20 +54,29 @@
                             <StackPanel>
                                 <ListBox x:Name="SearchList" BorderThickness="0" Background="Transparent" Focusable="False"
                                          ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          PreviewMouseLeftButtonUp="SearchListClick">
                                     <ListBox.ItemContainerStyle>
                                         <Style TargetType="ListBoxItem">
                                             <Setter Property="Focusable" Value="False" />
                                             <Setter Property="Padding" Value="10,7" />
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                         </Style>
                                     </ListBox.ItemContainerStyle>
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Strong}" />
-                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="11.5"
-                                                           TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
-                                            </StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <c:Icon Kind="{Binding Icon}" Size="16" VerticalAlignment="Top" Margin="0,2,9,0" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Strong}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="11.5"
+                                                               TextWrapping="Wrap" Margin="0,1,0,0" />
+                                                </StackPanel>
+                                            </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>

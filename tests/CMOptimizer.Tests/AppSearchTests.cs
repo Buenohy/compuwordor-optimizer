@@ -90,6 +90,16 @@ namespace CMOptimizer.Tests
         }
 
         [Test]
+        public void Icone_e_o_mesmo_do_menu_e_a_aba_herda_o_da_pagina()
+        {
+            Assert.That(new SearchHit("rede", "Rede", "", "").Icon, Is.EqualTo("wifi-high"));
+            Assert.That(AppSearch.IconOf("armazenamento/duplicados"), Is.EqualTo("hard-drives"), "a aba usa o ícone da página");
+            Assert.That(AppSearch.IconOf("bancada/ficha"), Is.EqualTo("list-checks"));
+            Assert.That(new SearchHit("ajustes/privacidade", "Telemetria", "", "", icon: "detective").Icon, Is.EqualTo("detective"),
+                "ícone explícito (grupo de ajustes) vence o do endereço");
+        }
+
+        [Test]
         public void Segunda_linha_junta_trilha_e_descricao()
         {
             Assert.That(new SearchHit("rede", "Rede", "Consertos", "Testar a conexão").Detail, Is.EqualTo("Consertos — Testar a conexão"));

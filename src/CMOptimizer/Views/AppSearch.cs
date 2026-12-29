@@ -10,6 +10,8 @@ namespace CMOptimizer.Views
     {
         public string Address { get; }
         public string Title { get; }
+        /// <summary>O mesmo ícone do item no menu lateral (nome do Phosphor).</summary>
+        public string Icon { get; }
         /// <summary>A segunda linha da lista: a trilha e a descrição, sem repetir o que o título já diz.</summary>
         public string Detail { get; }
         /// <summary>Título normalizado, para o ranque.</summary>
@@ -17,10 +19,11 @@ namespace CMOptimizer.Views
         /// <summary>Tudo em que a busca procura, já minúsculo e sem acento.</summary>
         internal string Haystack { get; }
 
-        public SearchHit(string address, string title, string where, string text, string keywords = "")
+        public SearchHit(string address, string title, string where, string text, string keywords = "", string? icon = null)
         {
             Address = address;
             Title = title;
+            Icon = icon ?? AppSearch.IconOf(address);
             Detail = where.Length > 0 ? where + " — " + text : text;
             Plain = BenchNaming.PlainLower(title);
             Haystack = Plain + " " + BenchNaming.PlainLower(where + " " + text + " " + keywords);
@@ -49,10 +52,10 @@ namespace CMOptimizer.Views
                     hits.Add(new SearchHit(e.Address, e.Title, g.Title, e.Text, KeysOf(e.Address)));
             foreach (var g in s.Tweaks.Groups)
             {
-                hits.Add(new SearchHit("ajustes/" + g.Id, g.Title, "Ajustes do Windows", g.Summary));
+                hits.Add(new SearchHit("ajustes/" + g.Id, g.Title, "Ajustes do Windows", g.Summary, icon: g.Icon));
                 // O mesmo recorte da página de destino: ajuste que este PC não tem não entra na oferta.
                 foreach (var t in s.Tweaks.All.Where(t => t.Group == g.Id && s.Tweaks.Here(t)))
-                    hits.Add(new SearchHit("ajustes/" + g.Id, t.Title, "Ajustes do Windows — " + g.Title, t.Description));
+                    hits.Add(new SearchHit("ajustes/" + g.Id, t.Title, "Ajustes do Windows — " + g.Title, t.Description, icon: g.Icon));
             }
             if (BenchPage.Enabled) hits.AddRange(Bench(pc?.IsLaptop == true));
             return hits;
@@ -113,6 +116,42 @@ namespace CMOptimizer.Views
             BenchFlow.Logs => "eventos erros whea kernel",
             _ => ""
         };
+
+        /// <summary>O ícone da página no menu lateral, pela primeira parte do endereço (aba herda o da página).</summary>
+        internal static string IconOf(string address)
+        {
+            var slash = address.IndexOf('/');
+            return (slash < 0 ? address : address.Substring(0, slash)) switch
+            {
+                "inicio" => "house",
+                "pc" => "desktop-tower",
+                "saude" => "heartbeat",
+                "temperatura" => "thermometer",
+                "turbo" => "engine",
+                "jogo" => "game-controller",
+                "apps" => "faders",
+                "memoria" => "memory",
+                "automatico" => "gauge",
+                "processos" => "cpu",
+                "inicializacao" => "rocket-launch",
+                "ajustes" => "sliders-horizontal",
+                "limpeza" => "broom",
+                "armazenamento" => "hard-drives",
+                "aplicativos" => "squares-four",
+                "atualizacoes" => "arrows-clockwise",
+                "drivers" => "plug",
+                "seguranca" => "shield-check",
+                "virustotal" => "scan",
+                "rede" => "wifi-high",
+                "reparo" => "wrench",
+                "backups" => "floppy-disk",
+                "ferramentas" => "toolbox",
+                "bancada" => "list-checks",
+                "configuracoes" => "gear-six",
+                "suporte" => "lifebuoy",
+                _ => "magnifying-glass"
+            };
+        }
 
         /// <summary>Apelidos que o técnico digita e o título não diz (ex.: "wifi" para a Rede).</summary>
         private static string KeysOf(string address) => address switch
