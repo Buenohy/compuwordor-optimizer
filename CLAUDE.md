@@ -36,7 +36,7 @@ publicar.bat                                            :: compila, assina e pub
 - `-p:Previa=true` compila a variante com dados de exemplo, que fotografa as telas (`--fotos`) e aceita as variáveis `CMO_*` para trocar servidores.
 - `CMOPTIMIZER_DADOS=<pasta>` muda a pasta de dados. Os testes usam isso.
 - Versão nova: mude `<Version>` no `.csproj` e os exemplos do `LEIA-ME.md`.
-- Argumentos: `--bandeja`, `--pagina <id>`, `--comum`, `--fechar`; internos: `--sensores`, `--espera`, `--atualizado`, `--trocar-versao`.
+- Argumentos: `--bandeja`, `--pagina <id>`, `--comum`, `--fechar`, `--bancada` (liga a página Bancada); internos: `--sensores`, `--espera`, `--atualizado`, `--trocar-versao`.
 
 ## Pastas
 
@@ -49,12 +49,14 @@ src/CMOptimizer/
   Compuword.cs     Site, WhatsApp, GLPI, CRM, repositório e chave pública
   Core/            Registro, histórico, arquivos, JSON, log, processos, P/Invoke (Native.cs), Calm
   Services/        Uma classe por assunto
-  Views/           Páginas (PageBase), bandeja (TrayPanel), boas-vindas
+  Views/           Páginas (PageBase), bandeja (TrayPanel), boas-vindas, pesquisa (AppSearch)
+  Views/Bench/     As abas da página Bancada (uma classe por etapa)
   Controls/        Blocos, abas, ícones (IconData.g.cs é gerado), tema
   Themes/          Cores (Dark, Light), medidas (Full, Compact), estilos
 tests/CMOptimizer.Tests/   Testes; tests/Previa/ gera as fotos
 instalador/        CMOptimizer.nsi (Setup e, com COMPLETO, Setup-Completo)
 ferramentas/       publicar.ps1 e geradores de ícones, imagens e sons
+kit/               Pasta autossuficiente da bancada (exe + ferramentas), para pendrive
 ```
 
 Dados do usuário: `%LocalAppData%\CMOptimizer` (configurações, histórico, medidas e `registros\*.log`).
@@ -70,6 +72,8 @@ Dados do usuário: `%LocalAppData%\CMOptimizer` (configurações, histórico, me
 - **Atualização**: `Updater` lê `versao.json` ou `versao-x32.json` da última versão, confere RSA-3072/SHA-256 e troca o `.exe`, com volta à versão anterior se a nova não abrir.
 - **Suporte**: WhatsApp, GLPI Agent (winget ou MSI com SHA-256 fixo) com `TAG=SuporteOS`, e CRM opcional.
 - **Modo Jogo**: não toca no processo do jogo nem em anti-cheat (`GameGuard`).
+- **Bancada** (`--bancada`): a página dos testes técnicos da loja — etapas e retomada em `Services/BenchFlow`, atendimento em `BenchContext`, envio ao GLPI pela API REST (`GlpiApi`). O projeto inteiro, as decisões e as pendências estão no **`ARQUITETURA-BANCADA.md`**: alimente esse arquivo a cada mudança na bancada.
+- **Pesquisa global** (Ctrl+F, `Views/AppSearch.cs`): indexa as páginas (`PageGroups`), cada ajuste (`TweakCatalog`) e as etapas da bancada (`BenchFlow`) — página, ajuste ou etapa nova entra sozinha. Apelidos de busca em `KeysOf`/`BenchKeys`; ícone pela primeira parte do endereço em `IconOf`. Padrão autosuggest: resultados a cada tecla, a lista reabre ao focar a caixa com texto.
 
 ## Decisões que não devem ser revertidas
 
@@ -107,4 +111,4 @@ Dados do usuário: `%LocalAppData%\CMOptimizer` (configurações, histórico, me
 4. **Calor no `avell-01`** (i7-7700HQ): na 2.0.1 o app usou 0,6 s de processador nos primeiros 15 s; o pico de 95 °C veio com o instalador da NVIDIA. Reconferir após reiniciar e limpar a ventoinha.
 5. **Android**: testar em celular real, inclusive a medição de velocidade; criar a atualização automática; registrar a Compuword como desenvolvedora no Google antes de 2027.
 6. **Assinatura de código (Authenticode)**: não há. O SmartScreen pode avisar ao instalar.
-7. **Git**: o projeto ainda não tem repositório local. Use um privado; o `.gitignore` já deixa `chave/` e `saida/` de fora.
+7. **Git**: o desenvolvimento vive em `Buenohy/compuwordor-optimizer` (GitHub, público por decisão do Gabriel em 27/12) — trabalho na branch `bancada`, PRs para `master`, commit + push a cada entrega. O `.gitignore` deixa `chave/` e `saida/` de fora (a regra de nunca versionar `chave/` continua valendo). O repositório de distribuição das atualizações (item 1) é outro e segue pendente.

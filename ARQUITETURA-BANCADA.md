@@ -649,3 +649,38 @@ O portátil já roda do Win7 SP1 (x86/x64, com o .NET 4.8 offline do kit) ao 11.
 Implementação: toda chamada Win8+ fica atrás de uma checagem de capacidade (o export/classe existe?) com o
 caminho degradado ao lado — nunca exceção por versão de Windows. O quadro acima vira teste de revisão manual nas
 máquinas Win7 da bancada (a suíte automática roda no Windows atual).
+
+## 20. Pesquisa global do app (Ctrl+F — pedida e entregue 29/12)
+
+Não é só da bancada, mas importa aqui: a caixa "Pesquisar no app" no topo do menu da janela completa acha
+qualquer página, ajuste do Windows ou **etapa da bancada**, com resultados AO VIVO a cada tecla (exigência do
+Gabriel: nunca "digita e dá Enter"). Commits: 084f5f4 (motor), a81b46d (ícones + texto empilhado sem rolagem
+lateral), 20cdd1b (cor de acento no ícone + a lista reabre ao focar).
+
+**Como funciona** (`Views/AppSearch.cs`, puro e testado em `AppSearchTests` — 10 testes):
+
+- O índice junta: 6 páginas fixas, as entradas de `PageGroups.All()` (títulos e descrições do menu compacto),
+  cada ajuste do Windows que ESTE PC tem (`Tweaks.All` com o filtro `Here`, o mesmo recorte da página de
+  destino) e, com `--bancada`, as etapas derivadas de `new BenchFlow(null, laptop).Steps` — fonte única:
+  etapa nova, renomeada ou reordenada entra na pesquisa sozinha, inclusive a regra "Notebook só em notebook".
+- Busca sem acento e sem maiúsculas (`BenchNaming.PlainLower`, normalizado uma vez no construtor do
+  `SearchHit`); toda palavra digitada precisa casar em algum campo; ranque: título-começa > termos-no-título >
+  descrição (ordenação estável preserva a ordem do índice no empate); no máximo 8 resultados.
+- Apelidos que o título não diz: `KeysOf` nas páginas ("wifi"→Rede, "lixo"→Limpeza) e `BenchKeys` nas etapas
+  ("touchpad"→Notebook, "vhdx"→Backup, "conta azul"→Ficha). Frases curtas das etapas em `BenchText`.
+- Ícone: o MESMO do menu lateral — `IconOf` resolve pela primeira parte do endereço (a aba herda o da página:
+  duplicados = hard-drives); grupos de ajuste usam `TweakGroup.Icon`; etapas usam o list-checks da Bancada.
+  Cor `Accent` (o azul da borda da caixa focada), legível nos dois temas.
+- No modo bancada a 1ª tecla usa `PcInfo.Known` (nunca bloqueia a interface): peças ainda sendo lidas =
+  índice montado sem cache, e a próxima tecla remonta já completo.
+- Padrão autosuggest (o da barra de endereço do navegador e do AutoSuggestBox do Windows): a lista é o
+  reflexo de "caixa focada + algo digitado". Fecha ao perder o foco, navegar, mover a janela ou trocar de
+  app; REABRE refazendo a busca quando o foco volta à caixa com texto (clique, Tab, Ctrl+F, Alt+Tab de
+  volta). `SearchRefresh` é o único ponto que abre a lista; `CloseSearch`, o único que fecha.
+- Abrir um resultado usa o `Go(address)` que já existia — cai direto na aba certa ("bancada/ficha",
+  "armazenamento/duplicados", "ajustes/privacidade").
+
+**Manutenção**: página nova → já entra se estiver no `PageGroups`; senão, uma linha em `Fixed()`. Apelidos em
+`KeysOf`, ícone em `IconOf`. Etapa nova da bancada → a etapa entra sozinha; só dar a frase em `BenchText` e os
+apelidos em `BenchKeys`. A janela compacta não tem a caixa (decisão 29/12: o menu de grupos já lista tudo;
+estender se o Gabriel pedir).
