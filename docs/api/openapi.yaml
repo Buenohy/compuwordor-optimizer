@@ -1,0 +1,279 @@
+openapi: 3.0.3
+info:
+  title: Compuword Optimizer — contratos de API
+  version: "2.0"
+  description: |
+    O Compuword Optimizer é um app **desktop** (WPF): ele não sobe servidor nem expõe porta.
+    Este documento descreve os **contratos HTTP que o app consome ou define**, para quem mantém
+    os servidores do outro lado (GLPI, CRM) e para quem publica versões:
+
+    * **GLPI** — o que a página Bancada chama na API REST do GLPI 11 (`apirest.php`).
+    * **CRM** — o contrato que o servidor da Compuword precisa cumprir para receber pedidos
+      de suporte do app (hoje `CrmUrl` está vazio; é o contrato a implementar).
+    * **Atualização** — o `versao.json` que acompanha cada publicação no GitHub e que o app
+      lê para se atualizar sozinho (assinado com RSA-3072/SHA-256).
+
+    Fontes no código: `Services/GlpiApi.cs`, `Services/SupportRequest.cs`, `Services/Updater.cs`
+    e o manual `LEIA-ME.md` (seção "Ligar o CRM").
+  contact:
+    name: Compuword
+    url: https://www.compuword.com.br
+
+servers:
+  - url: https://app.compuword.com.br/glpi/apirest.php
+    description: GLPI da Compuword (a Bancada usa; o caminho real vem da configuração)
+  - url: https://crm.exemplo.compuword.com.br
+    description: CRM (contrato a implementar — CrmUrl ainda vazio no app)
+  - url: https://github.com/Buenohy/compuwordor-optimizer/releases/latest/download
+    description: Publicação de versões (arquivos da última release)
+
+tags:
+  - name: GLPI — sessão
+    description: Abrir e fechar a sessão. O app NUNCA guarda a senha do técnico; só o token de sessão, em memória.
+  - name: GLPI — bancada
+    description: O que a página Bancada lê e grava durante o atendimento.
+  - name: CRM
+    description: Pedido de suporte enviado pelo app (só quando a pessoa pede).
+  - name: Atualização
+    description: Como o app descobre, confere e troca a própria versão.
+
+paths:
+  /initSession:
+    get:
+      tags: [GLPI — sessão]
+      summary: Abre a sessão (login do técnico)
+      description: |
+        `Authorization: Basic usuario:senha` (a conta da bancada) e, se o servidor exigir,
+        `App-Token`. A senha não é guardada: o app usa o `session_token` devolvido e descarta
+        as credenciais.
+      security:
+        - basicAuth: []
+          appToken: []
+      responses:
+        "200":
+          description: Sessão aberta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_token: { type: string, example: "83af7e620c83a50a18d3eac2f6ed05a3ca0bea62" }
+        "401": { description: Usuário ou senha errados (o app derruba a sessão e pede de novo) }
+  /killSession:
+    get:
+      tags: [GLPI — sessão]
+      summary: Fecha a sessão
+      security: [{ sessionToken: [], appToken: [] }]
+      responses:
+        "200": { description: Sessão encerrada (o app ignora falhas aqui) }
+
+  /search/Computer:
+    get:
+      tags: [GLPI — bancada]
+      summary: Acha o computador do atendimento (por número de série e UUID)
+      description: Busca com `is_deleted=0&range=0-49` e critérios de série/UUID. O app nem chama quando os dois estão vazios.
+      security: [{ sessionToken: [], appToken: [] }]
+      parameters:
+        - { name: is_deleted, in: query, schema: { type: integer, enum: [0] } }
+        - { name: range, in: query, schema: { type: string, example: "0-49" } }
+        - { name: "criteria[0][field]", in: query, description: Campo do critério (série/UUID), schema: { type: integer } }
+        - { name: "criteria[0][searchtype]", in: query, schema: { type: string, example: contains } }
+        - { name: "criteria[0][value]", in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Linhas encontradas (`data` pode faltar quando não há nada)
+          content: { application/json: { schema: { $ref: "#/components/schemas/GlpiSearch" } } }
+
+  /Computer/{id}:
+    put:
+      tags: [GLPI — bancada]
+      summary: Grava a ficha no computador (campos + bloco Bancada)
+      description: |
+        Corpo `{"input": {...}}`. O bloco da bancada (plugin **Fields**, container id 4, 30 campos)
+        vai DENTRO do input como `_plugin_fields_data` — é a única forma que o GLPI 11.0.14 aceita
+        pela API. A lista de campos do bloco está no `ARQUITETURA-BANCADA.md`, seção 15.
+      security: [{ sessionToken: [], appToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                input:
+                  type: object
+                  description: Campos do computador e, junto, o _plugin_fields_data do bloco Bancada
+              example:
+                input:
+                  _plugin_fields_data:
+                    saudedodiscofield: "OK"
+                    temperaturamaximanacorridafield: "78 °C"
+      responses:
+        "200": { description: Gravado }
+
+  /search/User:
+    get:
+      tags: [GLPI — bancada]
+      summary: Lista os técnicos ativos (para escolher quem atende)
+      security: [{ sessionToken: [], appToken: [] }]
+      parameters:
+        - { name: range, in: query, schema: { type: string, example: "0-199" } }
+      responses:
+        "200":
+          content: { application/json: { schema: { $ref: "#/components/schemas/GlpiSearch" } } }
+          description: Técnicos
+
+  /DeviceMemory:
+    get:
+      tags: [GLPI — bancada]
+      summary: Fabricantes de memória já cadastrados (sugestões da Ficha)
+      description: Paginado com `range=N-M`; o app anda as páginas até acabar.
+      security: [{ sessionToken: [], appToken: [] }]
+      parameters:
+        - { name: expand_dropdowns, in: query, schema: { type: boolean } }
+        - { name: range, in: query, schema: { type: string, example: "0-199" } }
+      responses:
+        "200": { description: Lista de módulos conhecidos }
+        "206": { description: Página parcial (tem mais) }
+
+  /RuleImportEntity:
+    get:
+      tags: [GLPI — bancada]
+      summary: Regras TAG → entidade (para o app mostrar aonde o inventário vai cair)
+      description: |
+        O app lê as regras e, junto, `RuleCriteria?range=0-1999` e `RuleAction?range=0-1999`
+        (listas planas, filtradas por `rules_id` no app — a API 11.0.14 não filtra por regra)
+        e `Entity/{id}` para os nomes.
+      security: [{ sessionToken: [], appToken: [] }]
+      responses:
+        "200": { description: Regras de importação }
+
+  /Document:
+    post:
+      tags: [GLPI — bancada]
+      summary: Sobe o relatório do atendimento (HTML e JSON) como documento
+      description: |
+        `multipart/form-data` com `uploadManifest` (JSON `{"input":{"name":...,"_filename":[...]}}`)
+        e o arquivo em `filename[0]`. O documento novo NÃO substitui o antigo: cada reenvio cria
+        um documento, e o histórico fica no chamado (versionamento combinado com o Gabriel).
+      security: [{ sessionToken: [], appToken: [] }]
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                uploadManifest: { type: string, description: JSON com input.name e input._filename }
+                "filename[0]": { type: string, format: binary }
+      responses:
+        "201":
+          description: Documento criado
+          content: { application/json: { schema: { type: object, properties: { id: { type: integer } } } } }
+
+  /Document_Item:
+    post:
+      tags: [GLPI — bancada]
+      summary: Prende o documento ao chamado (OS)
+      security: [{ sessionToken: [], appToken: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              example:
+                input: { documents_id: 123, itemtype: "Ticket", items_id: 4567 }
+      responses:
+        "201": { description: Vinculado — o anexo aparece no chamado }
+
+  /pedidos:
+    post:
+      tags: [CRM]
+      summary: "CONTRATO A IMPLEMENTAR: pedido de suporte vindo do app"
+      description: |
+        O endereço real entra em `Compuword.CrmUrl` quando a API existir (hoje está vazio e o
+        app usa só o WhatsApp). Regras do manual: o endereço fica DENTRO do exe e é público —
+        a rota deve aceitar **só criação**, limitar pedidos por IP e validar cada campo no
+        servidor. Nunca senha nem chave de API no app. Em erro, o app avisa e o pedido segue
+        pelo WhatsApp.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PedidoDeSuporte" }
+      responses:
+        "201":
+          description: Pedido criado — o número aparece para o cliente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [numero]
+                properties:
+                  numero: { type: string, example: "1234" }
+        "4XX": { description: Qualquer erro vira aviso no app e o pedido segue pelo WhatsApp }
+
+  /versao.json:
+    get:
+      tags: [Atualização]
+      summary: Ficha da última versão publicada (x64; no x32 é versao-x32.json)
+      description: |
+        O app lê ao abrir e a cada 6 horas na bandeja. A `assinatura` é RSA-3072 sobre
+        SHA-256 do texto `"CMOptimizer\n" + versao + "\n" + arquivo + "\n" + tamanho + "\n" +
+        sha256 + "\n" + notas` — a chave privada mora só no PC `nvme-intel` (pasta `chave/`,
+        nunca versionada); a pública está dentro do exe. O app baixa o `arquivo`, confere o
+        `sha256` ANTES de trocar o exe e volta sozinho para a versão anterior se a nova não abrir.
+      responses:
+        "200":
+          content: { application/json: { schema: { $ref: "#/components/schemas/VersaoPublicada" } } }
+          description: Ficha da versão
+
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      description: Usuário e senha do técnico, SÓ no initSession (nunca guardados)
+    sessionToken:
+      type: apiKey
+      in: header
+      name: Session-Token
+    appToken:
+      type: apiKey
+      in: header
+      name: App-Token
+      description: Token do cliente de API "bancada" (VLAN .253) — opcional quando o servidor não exige
+
+  schemas:
+    GlpiSearch:
+      type: object
+      properties:
+        totalcount: { type: integer }
+        data:
+          type: array
+          items: { type: object, description: "Colunas numeradas do GLPI (ex.: '1' = nome, '2' = id)" }
+
+    PedidoDeSuporte:
+      type: object
+      required: [origem, nome, telefone, tipo, computador, windows, versao_app, criado_em]
+      properties:
+        origem: { type: string, example: "CMOptimizer", description: Identificador fixo do app (não muda com a marca) }
+        nome: { type: string, example: "Maria Souza" }
+        telefone: { type: string, example: "5511987654321" }
+        tipo: { type: string, enum: [empresa, individual] }
+        empresa: { type: string, example: "Padaria Central", description: Vazio quando individual }
+        computador: { type: string, example: "RECEPCAO-01" }
+        windows: { type: string, example: "Windows 11 Pro 25H2" }
+        versao_app: { type: string, example: "2.0.0" }
+        criado_em: { type: string, format: date-time, example: "2026-12-23T00:30:00-03:00" }
+
+    VersaoPublicada:
+      type: object
+      required: [versao, arquivo, tamanho, sha256, assinatura]
+      properties:
+        versao: { type: string, example: "2.1.0" }
+        arquivo: { type: string, example: "CMOptimizer-2.1.0-x64-Portable.exe" }
+        tamanho: { type: integer, example: 9731072 }
+        sha256: { type: string, example: "9f3c…(64 hex)" }
+        notas: { type: string, example: "Pesquisa no app e cursor de mão." }
+        assinatura: { type: string, description: RSA-3072 em base64 sobre o SHA-256 dos campos (ver descrição acima) }

@@ -48,7 +48,15 @@ namespace CMOptimizer
             Theme.Changed += OnTheme;
             AppServices.Current.Tweaks.PendingChanged += ShowPending;
             AppServices.Current.Updater.Changed += ShowUpdate;
-            PreviewMouseDown += (_, e) => { Touched = true; if (e.ChangedButton == System.Windows.Input.MouseButton.XButton1) e.Handled = Back(); };
+            PreviewMouseDown += (_, e) =>
+            {
+                Touched = true;
+                if (e.ChangedButton == System.Windows.Input.MouseButton.XButton1) e.Handled = Back();
+                // Clique em área que não toma foco (fundo da página) não dispara o LostKeyboardFocus
+                // da caixa de pesquisa: recolhe a lista aqui. Cliques no popup também passam por este
+                // handler, e fechar já no MouseDown engoliria o clique no resultado (que abre no MouseUp).
+                if (SearchPop.IsOpen && !SearchBox.IsMouseOver && SearchPop.Child?.IsMouseOver != true) CloseSearch();
+            };
             PreviewKeyDown += (_, e) =>
             {
                 Touched = true;
@@ -197,7 +205,11 @@ namespace CMOptimizer
 
         private void SearchReopen()
         {
-            if (!SearchPop.IsOpen) SearchRefresh();
+            if (SearchPop.IsOpen) return;
+            // Ajustes que dependem do PC (a placa de rede ativa, por exemplo) podem ter mudado
+            // desde a última lista: a volta do foco refaz o índice, que é barato.
+            _searchIndex = null;
+            SearchRefresh();
         }
 
         /// <summary>Refaz a busca com o texto atual e abre a lista; sem texto, fecha.</summary>
@@ -222,24 +234,30 @@ namespace CMOptimizer
         /// <summary>Setas escolhem na lista sem sair da caixa; Enter abre; Esc fecha e limpa.</summary>
         private void SearchKey(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (!SearchPop.IsOpen) return;
             int n = SearchList.Items.Count;
             switch (e.Key)
             {
+                // Enter na caixa é sempre da pesquisa: solto, ele acionaria o botão padrão
+                // da página de trás (em Suporte, "Pedir suporte" abriria o WhatsApp).
+                case System.Windows.Input.Key.Enter:
+                    if (SearchPop.IsOpen && SearchList.SelectedItem is SearchHit hit) OpenHit(hit);
+                    e.Handled = true;
+                    break;
+                case System.Windows.Input.Key.Escape when SearchBox.Text.Length > 0:
+                    SearchBox.Clear(); // o TextChanged do texto vazio fecha o popup
+                    e.Handled = true;
+                    break;
+                // A lista fechou (janela movida, clique fora) mas o texto ficou: as setas reabrem.
+                case System.Windows.Input.Key.Down or System.Windows.Input.Key.Up when !SearchPop.IsOpen:
+                    SearchReopen();
+                    e.Handled = true;
+                    break;
                 case System.Windows.Input.Key.Down when n > 0:
                     SearchList.SelectedIndex = (SearchList.SelectedIndex + 1) % n;
                     e.Handled = true;
                     break;
                 case System.Windows.Input.Key.Up when n > 0:
                     SearchList.SelectedIndex = (SearchList.SelectedIndex - 1 + n) % n;
-                    e.Handled = true;
-                    break;
-                case System.Windows.Input.Key.Enter when SearchList.SelectedItem is SearchHit hit:
-                    OpenHit(hit);
-                    e.Handled = true;
-                    break;
-                case System.Windows.Input.Key.Escape:
-                    SearchBox.Clear(); // o TextChanged do texto vazio fecha o popup
                     e.Handled = true;
                     break;
             }

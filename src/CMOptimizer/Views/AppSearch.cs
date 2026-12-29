@@ -192,10 +192,11 @@ namespace CMOptimizer.Views
         /// </summary>
         public static List<SearchHit> Find(IReadOnlyList<SearchHit> index, string query, int max = 8)
         {
-            var q = BenchNaming.PlainLower(query).Trim();
-            if (q.Length == 0) return new List<SearchHit>();
-            var terms = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            int Score(SearchHit h) => h.Plain.StartsWith(q, StringComparison.Ordinal) ? 0 : terms.All(t => h.Plain.Contains(t)) ? 1 : 2;
+            // Split(null) separa por qualquer espaço: tab e espaço fixo colados de uma página também.
+            var terms = BenchNaming.PlainLower(query).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (terms.Length == 0) return new List<SearchHit>();
+            var joined = string.Join(" ", terms); // espaço dobrado não tira a nota de "começa pelo digitado"
+            int Score(SearchHit h) => h.Plain.StartsWith(joined, StringComparison.Ordinal) ? 0 : terms.All(t => h.Plain.Contains(t)) ? 1 : 2;
             return index
                 .Where(h => terms.All(t => h.Haystack.Contains(t)))
                 .OrderBy(Score) // ordenação estável: o empate preserva a ordem do índice

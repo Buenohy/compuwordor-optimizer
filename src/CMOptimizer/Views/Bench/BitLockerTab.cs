@@ -125,13 +125,20 @@ namespace CMOptimizer.Views.Bench
             }
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             var text = new TextBox { Text = key, IsReadOnly = true, MinWidth = 330, VerticalAlignment = VerticalAlignment.Center };
+            // Ctrl+C e o "Copiar" do menu do campo também passam pelo caminho do segredo,
+            // senão a chave selecionada à mão cairia no histórico do Windows (Win+V).
+            text.CommandBindings.Add(new System.Windows.Input.CommandBinding(System.Windows.Input.ApplicationCommands.Copy,
+                (_, e) => { CopyKey(key); e.Handled = true; }));
             var copy = new Button { Content = "Copiar", Margin = new Thickness(8, 0, 0, 0) };
-            copy.Click += (_, _) => BenchUi.Copy(key, "Chave copiada. Guarde onde o cliente mandar.");
+            copy.Click += (_, _) => CopyKey(key);
             row.Children.Add(text);
             row.Children.Add(copy);
             box.Children.Add(row);
             reveal.Visibility = Visibility.Collapsed;
         }
+
+        private static void CopyKey(string key) =>
+            BenchUi.CopySecret(key, "Chave copiada, fora do histórico do Windows. Em 1 minuto ela sai sozinha da área de transferência.");
 
         private void Warnings()
         {

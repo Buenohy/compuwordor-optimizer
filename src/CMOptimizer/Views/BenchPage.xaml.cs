@@ -46,8 +46,15 @@ namespace CMOptimizer.Views
         /// <summary>Na saída do app: derruba GLPI e servidor de arquivos e para os vigias.</summary>
         internal static void Shutdown()
         {
-            _context?.Dispose();
+            if (_context == null) return; // a bancada nunca abriu: nenhum perfil nosso para varrer
+            _context.Dispose();
             _context = null;
+            // Fechar o app no meio do teste de Wi-Fi mata o "apagar o perfil" da aba (o Dispatcher
+            // já parou): a varredura síncrona aqui garante que a senha não fica no PC do cliente.
+            try { WifiProbe.CleanLeftovers(); }
+            catch (Exception ex) { Core.Log.Warn("Varredura de perfis Wi-Fi na saída: " + ex.Message); }
+            // E a chave do BitLocker não fica na área de transferência se o app fechou antes do minuto.
+            Bench.BenchUi.ClearSecret();
         }
 
         private readonly BenchContext _ctx = Context;

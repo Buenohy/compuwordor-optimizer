@@ -130,6 +130,9 @@ flowchart TD
     VHDX["Backup VHDX (Disk2vhd)"] --> FS["Servidor \\fs<br/>(a imagem NUNCA vai ao GLPI)"]
 ```
 
+Os contratos HTTP desenhados acima (GLPI, CRM e o `versao.json` da atualização) estão
+documentados em OpenAPI/Swagger na pasta **`docs/api/`**.
+
 ---
 
 ## 5. A pesquisa do app (Ctrl+F)

@@ -199,9 +199,11 @@ namespace CMOptimizer.Views.Bench
             }
             var parts = new System.Collections.Generic.List<string>();
             if (driver) parts.Add("o leitor de sensores (PawnIO)");
-            parts.AddRange(targets);
+            // Num kit copiado saem só os itens do kit: a pasta pode ser do cliente (Área de Trabalho).
+            parts.AddRange(targets.Select(t =>
+                BenchCleanup.CopiedKit(t) ? "os arquivos do kit em " + t + " (outros arquivos da pasta ficam)" : t));
             var text = "Sai do PC: " + string.Join("; ", parts) + ". O pendrive não é tocado." +
-                (targets.Count > 0 ? "\n\nO app fecha ao concluir, para as pastas serem apagadas." : "");
+                (targets.Count > 0 ? "\n\nO app fecha ao concluir, para a limpeza terminar." : "");
             if (!await shell.Ask("Limpar vestígios", text, "Limpar")) return;
 
             _ctx.EndService("limpeza de vestígios");

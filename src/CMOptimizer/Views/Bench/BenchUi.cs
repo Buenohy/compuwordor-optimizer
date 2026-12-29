@@ -18,18 +18,65 @@ namespace CMOptimizer.Views.Bench
         }
 
         /// <summary>Copia com aviso: outro programa pode estar segurando a área de transferência.</summary>
-        public static void Copy(string text, string done)
+        public static void Copy(string text, string done) => TryCopy(() => Clipboard.SetText(text), done);
+
+        private static bool TryCopy(Action set, string done)
         {
             try
             {
-                Clipboard.SetText(text);
+                set();
                 App.Current.Shell?.Toast(done);
+                return true;
             }
             catch (Exception ex)
             {
                 Log.Warn("Área de transferência: " + ex.Message);
                 App.Current.Shell?.Toast("Outro programa está usando a área de transferência. Tente de novo.", "warning.fill", "Attention");
+                return false;
             }
+        }
+
+        /// <summary>O último segredo copiado e ainda não limpo, para a varredura da saída do app.</summary>
+        private static string? _secret;
+
+        /// <summary>
+        /// Copia um segredo (chave do BitLocker): fora do histórico do Windows (Win+V) e da área de
+        /// transferência na nuvem, e some sozinho em 1 minuto se ninguém colou outra coisa por cima.
+        /// </summary>
+        public static void CopySecret(string text, string done)
+        {
+            var ok = TryCopy(() =>
+            {
+                var data = new DataObject();
+                data.SetData(DataFormats.UnicodeText, text);
+                // Pedidos padronizados do Windows: valor DWORD 0 = não pode (histórico e nuvem);
+                // o terceiro, só por existir, tira o conteúdo dos monitores de área de transferência.
+                data.SetData("CanIncludeInClipboardHistory", new System.IO.MemoryStream(new byte[4]));
+                data.SetData("CanUploadToCloudClipboard", new System.IO.MemoryStream(new byte[4]));
+                data.SetData("ExcludeClipboardContentFromMonitorProcessing", new System.IO.MemoryStream(new byte[4]));
+                Clipboard.SetDataObject(data, true);
+            }, done);
+            if (!ok) return;
+            _secret = text;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                ClearSecret();
+            };
+            timer.Start();
+        }
+
+        /// <summary>Tira o segredo da área de transferência, se ele ainda estiver lá. Também na saída do app, quando o timer não chegou a correr.</summary>
+        public static void ClearSecret()
+        {
+            if (_secret == null) return;
+            try
+            {
+                if (Clipboard.ContainsText() && Clipboard.GetText() == _secret) Clipboard.Clear();
+                _secret = null;
+            }
+            catch (Exception ex) { Log.Warn("Área de transferência: " + ex.Message); }
         }
 
         /// <summary>Um campo com o rótulo em cima, para alinhar lado a lado nas fileiras.</summary>

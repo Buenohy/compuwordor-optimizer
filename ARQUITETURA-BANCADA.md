@@ -686,3 +686,51 @@ lateral), 20cdd1b (cor de acento no ícone + a lista reabre ao focar).
 `KeysOf`, ícone em `IconOf`. Etapa nova da bancada → a etapa entra sozinha; só dar a frase em `BenchText` e os
 apelidos em `BenchKeys`. A janela compacta não tem a caixa (decisão 29/12: o menu de grupos já lista tudo;
 estender se o Gabriel pedir).
+
+## 21. Revisão de segurança e desempenho + contratos de API (29/12, segunda leva)
+
+Cinco agentes varreram o app (bugs na pesquisa, otimização em 2 frentes, segurança local e de
+rede). Relatório completo na conversa; aqui, o que mudou no código e o que ficou de backlog.
+
+**Corrigido nesta leva (commit desta seção):**
+- **Pesquisa**: Enter na caixa não aciona mais o botão padrão da página de trás (em Suporte
+  chegava a abrir o WhatsApp); Esc e as setas funcionam com a lista recolhida (reabrem/limpam);
+  clique em área vazia fecha a lista (sem engolir o clique nos resultados — MouseDown do popup
+  também passa pela janela); o índice refaz quando o foco volta (ajustes por placa de rede);
+  tab/espaço fixo/espaço dobrado não escondem resultado (`Find` com Split(null) + termos juntados).
+- **"Limpar vestígios" não apaga mais pasta de cliente (CRÍTICO)**: `CopiedKit` agora exige a
+  marca do kit (`bancada.bat`) além do exe, e a limpeza do kit copiado apaga SÓ os itens
+  conhecidos (exe, bat, LEIA-ME, ferramentas-bancada, dados) + `rd` sem /s (só remove a pasta
+  vazia). Antes, exe solto na Área de Trabalho = `rd /s /q` na Área de Trabalho inteira.
+  Item novo no kit\ tem de entrar em `BenchCleanup.KitFiles`. Diálogo diz "os arquivos do kit
+  em X (outros arquivos da pasta ficam)".
+- **Chave BitLocker fora do histórico do Windows**: `BenchUi.CopySecret` copia com os formatos
+  `CanIncludeInClipboardHistory=0`, `CanUploadToCloudClipboard=0` e `ExcludeClipboardContent...`
+  (nada de Win+V nem nuvem), e a chave sai sozinha da área de transferência em 1 minuto — também
+  na saída do app (`ClearSecret` no `BenchPage.Shutdown`). Ctrl+C no campo da chave passa pelo
+  mesmo caminho.
+- **Senha de Wi-Fi nunca fica no PC**: fechar o app no meio do teste matava o "apagar o perfil"
+  (Dispatcher parado); `BenchPage.Shutdown` agora varre os perfis do app de forma síncrona.
+  `Forget` sem interface (adaptador USB removido) devolve falso e a tela manda conferir à mão.
+- **TAG validada antes de virar comando**: a TAG vem de regra editável no GLPI e entra em linha
+  de comando elevada (cmd e MSI). O construtor do `SupportAgent` só aceita
+  `[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}`; o `--tag` vai entre aspas (TAG com espaço funcionava não).
+
+**Contratos de API (Swagger)**: `docs/api/openapi.yaml` + `docs/api/index.html` (Swagger UI) +
+`docs/api/LEIA-ME.md`. Documenta os 3 contratos que o app consome/define: GLPI (initSession ao
+Document_Item, com a manha do `_plugin_fields_data`), CRM (`POST` a implementar) e o
+`versao.json` assinado da atualização.
+
+**Backlog priorizado (precisa de decisão/bancada real; relatórios completos na conversa de 29/12):**
+1. *Segurança ALTO — kit*: conferir assinatura/SHA-256 das ferramentas do pendrive ANTES de cada
+   execução elevada (smartctl/disk2vhd/memtest podem ter sido trocados no PC de um cliente);
+   copiar para `AdminFolder` e rodar a cópia. DLL hijacking: `DefaultDllImportSearchPaths(System32)`.
+2. *Segurança MÉDIO*: TOCTOU do updater elevado (usar a sequência do `SwapFrom` no `Run()`);
+   junction na pasta `atualizacao` e na limpeza elevada; winget/uninstall de HKCU rodando
+   elevado; `\\fs` por FQDN; `historico.json` com guarda em pasta de admin; `--pagina` validado;
+   `bancada.bat` com `set "VAR=..."`; Authenticode no exe publicado (certificado a comprar).
+3. *Desempenho VALE-AGORA*: `OnHide` da Bancada pausando câmera/VU/USB/vídeo (privacidade + regra
+   do CLAUDE.md); desassinar `Flow.Changed`/`Ended` no `OnHide` (janela reaberta vazava a antiga);
+   `PcInfo.IsLaptopQuick` (a Bancada abre com WMI completo na UI); limite de conexões do .NET
+   (2 → 16 em `Web.Prepare`); listas do GLPI em paralelo + `Entity` paginado (N+1 hoje);
+   cache da varredura de limpeza do Início (45 s de disco repetido); timers pausados ao minimizar.

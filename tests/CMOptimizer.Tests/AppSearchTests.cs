@@ -105,5 +105,17 @@ namespace CMOptimizer.Tests
             Assert.That(new SearchHit("rede", "Rede", "Consertos", "Testar a conexão").Detail, Is.EqualTo("Consertos — Testar a conexão"));
             Assert.That(new SearchHit("inicio", "Início", "", "O resumo do PC").Detail, Is.EqualTo("O resumo do PC"));
         }
+
+        [Test]
+        public void Tab_espaco_fixo_e_espaco_dobrado_nao_escondem_o_resultado()
+        {
+            var index = new[] { new SearchHit("jogo", "Modo Jogo", "", "") };
+            // Texto colado de uma página web vem com tab ou espaço fixo (U+00A0) no lugar do espaço.
+            Assert.That(AppSearch.Find(index, "modo\tjogo"), Has.Count.EqualTo(1), "tab separa termos");
+            Assert.That(AppSearch.Find(index, "modo\u00A0jogo"), Has.Count.EqualTo(1), "espaço fixo separa termos");
+            var two = new[] { new SearchHit("x", "Outro modo jogo aqui", "", ""), new SearchHit("jogo", "Modo Jogo", "", "") };
+            Assert.That(AppSearch.Find(two, "modo  jogo")[0].Address, Is.EqualTo("jogo"),
+                "espaço dobrado não tira a nota de quem começa pelo digitado");
+        }
     }
 }

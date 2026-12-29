@@ -52,6 +52,10 @@ namespace CMOptimizer.Services
             _tell = tell;
             _windows = windows;
             _tag = tag is { Length: > 0 } ? tag : Compuword.GlpiTag;
+            // A TAG vem de uma regra do GLPI e entra numa linha de comando elevada (cmd e
+            // propriedades do MSI): só caracteres inofensivos passam, o resto para aqui.
+            if (!System.Text.RegularExpressions.Regex.IsMatch(_tag, @"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}\z"))
+                throw new ArgumentException("A TAG \"" + _tag + "\" tem caracteres que o instalador do agente não aceita. Valem letras, números, espaço, ponto, hífen e sublinhado.");
             _addWinget = addWinget;
         }
 
@@ -121,7 +125,8 @@ namespace CMOptimizer.Services
 
         private static async Task<string[]> Launch(string home, string tag, string extra, CancellationToken ct)
         {
-            var line = $"\"\"{Path.Combine(home, "glpi-agent.bat")}\" --server={Compuword.GlpiServer} --tag={tag} --tasks=inventory --force --logger=stderr {extra}\"";
+            // A TAG vai entre aspas: as do atendimento podem ter espaço ("os cliente").
+            var line = $"\"\"{Path.Combine(home, "glpi-agent.bat")}\" --server={Compuword.GlpiServer} --tag=\"{tag}\" --tasks=inventory --force --logger=stderr {extra}\"";
             var r = await Runner.Run(Path.Combine(Runner.System32, "cmd.exe"), "/d /s /c " + line, null, ct, Encoding.UTF8, null, 15 * 60_000).ConfigureAwait(false);
             var lines = (r.Error + r.Output).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             Log.Info("GLPI Agent:\r\n" + string.Join("\r\n", lines).Tail(3000));

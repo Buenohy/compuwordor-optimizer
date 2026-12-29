@@ -135,8 +135,9 @@ namespace CMOptimizer.Services
         /// </summary>
         public static bool Forget(string ssid)
         {
-            // Sem interface não houve WlanSetProfile possível: não existe perfil para apagar.
-            if (!OpenFirstInterface(out var client, out var itf)) return true;
+            // Sem interface não dá para APAGAR nem para GARANTIR: um adaptador USB removido depois
+            // do teste leva junto o acesso ao perfil, que continua no Windows. A tela avisa.
+            if (!OpenFirstInterface(out var client, out var itf)) return false;
             try
             {
                 var name = TempProfileName(ssid);

@@ -170,5 +170,20 @@ namespace CMOptimizer.Tests
             Assert.That(async () => await Task.Run(() => Web.Download(s.Url + "/a", file, Hash(Data))), Throws.Exception);
             Assert.That(File.Exists(file), Is.False);
         }
+
+        // A TAG vem de regra editável no GLPI e entra em linha de comando elevada: nada de & " ou acento.
+        [TestCase("oscliente", true)]
+        [TestCase("os cliente", true)]
+        [TestCase("Cliente_2.0-x64", true)]
+        [TestCase("os&calc", false)]
+        [TestCase("x\" RUNNOW=0 y=\"", false)]
+        [TestCase(" espaco no comeco", false)]
+        [TestCase("acentuação", false)]
+        public void Tag_do_agente_so_aceita_caracteres_inofensivos(string tag, bool ok)
+        {
+            void Make() => _ = new SupportAgent(_ => { }, new WindowsVersion { Build = 19045 }, tag, addWinget: false);
+            if (ok) Assert.That(Make, Throws.Nothing);
+            else Assert.That(Make, Throws.ArgumentException);
+        }
     }
 }

@@ -61,6 +61,7 @@ tests/CMOptimizer.Tests/   Testes; tests/Previa/ gera as fotos
 instalador/        CMOptimizer.nsi (Setup e, com COMPLETO, Setup-Completo)
 ferramentas/       publicar.ps1 e geradores de ícones, imagens e sons
 kit/               Pasta autossuficiente da bancada (exe + ferramentas), para pendrive
+docs/api/          Contratos OpenAPI (GLPI, CRM, versao.json) + Swagger UI (index.html)
 ```
 
 Dados do usuário: `%LocalAppData%\CMOptimizer` (configurações, histórico, medidas e `registros\*.log`).
