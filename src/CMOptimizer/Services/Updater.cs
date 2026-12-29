@@ -142,7 +142,7 @@ namespace CMOptimizer.Services
                     return p.ExitCode;
                 });
                 if (code == 0) { Set(UpdatePhase.Ready); return true; }
-                Set(UpdatePhase.Failed, null, "A troca de versão não terminou. O CMOptimizer continua na versão atual.");
+                Set(UpdatePhase.Failed, null, "A troca de versão não terminou. O Compuword Optimizer continua na versão atual.");
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { Log.Info("Atualização não autorizada agora."); }
             return false;
@@ -194,9 +194,9 @@ namespace CMOptimizer.Services
         {
             AssemblyName name;
             try { name = AssemblyName.GetAssemblyName(file); }
-            catch (Exception ex) when (ex is BadImageFormatException or FileLoadException) { throw new InvalidDataException("O arquivo publicado não é o CMOptimizer.", ex); }
-            if (name.Name != "CMOptimizer" || !name.Version.ToString().StartsWith(info.Version + ".", StringComparison.Ordinal)) throw new InvalidDataException("O arquivo publicado não é o CMOptimizer " + info.Version + ".");
-            if (name.ProcessorArchitecture != (AppPaths.Arch == "x64" ? ProcessorArchitecture.Amd64 : ProcessorArchitecture.X86)) throw new InvalidDataException("O arquivo publicado não é o CMOptimizer " + AppPaths.Arch + ".");
+            catch (Exception ex) when (ex is BadImageFormatException or FileLoadException) { throw new InvalidDataException("O arquivo publicado não é o Compuword Optimizer.", ex); }
+            if (name.Name != "CMOptimizer" || !name.Version.ToString().StartsWith(info.Version + ".", StringComparison.Ordinal)) throw new InvalidDataException("O arquivo publicado não é o Compuword Optimizer " + info.Version + ".");
+            if (name.ProcessorArchitecture != (AppPaths.Arch == "x64" ? ProcessorArchitecture.Amd64 : ProcessorArchitecture.X86)) throw new InvalidDataException("O arquivo publicado não é o Compuword Optimizer " + AppPaths.Arch + ".");
         }
 
         /// <summary>O Windows não deixa sobrescrever um programa aberto, mas deixa renomear.</summary>

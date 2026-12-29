@@ -253,7 +253,7 @@ namespace CMOptimizer.Views
             }
             menu.IsOpen = true;
 
-            void Tell(int ok, string text) { if (ok > 0) Toast(text); else Warn(Elevation.IsAdmin ? "O Windows não deixou mudar este programa." : "Este programa só pode ser mudado com o CMOptimizer aberto como administrador."); }
+            void Tell(int ok, string text) { if (ok > 0) Toast(text); else Warn(Elevation.IsAdmin ? "O Windows não deixou mudar este programa." : "Este programa só pode ser mudado com o Compuword Optimizer aberto como administrador."); }
         }
     }
 }

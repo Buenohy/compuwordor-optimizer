@@ -143,7 +143,7 @@ namespace CMOptimizer.Views
                 if (chosen.Count == 0) { await NeedAdmin("Limpar os arquivos do Windows", "limpeza"); return; }
                 if (await Shell.Ask("Parte da limpeza precisa de administrador", $"Sem ser administrador dá para limpar {Fmt.Bytes(chosen.Sum(r => r.Target.Bytes))}. Reabrindo como administrador, os itens com o escudo entram também.", "Reabrir como administrador", false, null, "Limpar só o que dá"))
                 {
-                    if (!Elevation.RestartAsAdmin("--pagina limpeza")) Toast("O CMOptimizer continua no modo comum.", "info.fill", "Info");
+                    if (!Elevation.RestartAsAdmin("--pagina limpeza")) Toast("O Compuword Optimizer continua no modo comum.", "info.fill", "Info");
                     else App.Current.Quit();
                     return;
                 }

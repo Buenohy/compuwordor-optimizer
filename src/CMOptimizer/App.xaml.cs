@@ -75,7 +75,7 @@ namespace CMOptimizer
             // No Windows de 64 bits, um programa de 32 enxerga só parte dos arquivos e do Registro.
             if (IntPtr.Size == 4 && Environment.Is64BitOperatingSystem)
             {
-                MessageBox.Show("Este é o CMOptimizer x32, para Windows de 32 bits.\n\nNeste PC, use o CMOptimizer x64.", "CMOptimizer", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("Este é o Compuword Optimizer x32, para Windows de 32 bits.\n\nNeste PC, use o Compuword Optimizer x64.", "Compuword Optimizer", MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown();
                 return;
             }
@@ -100,7 +100,7 @@ namespace CMOptimizer
                 BecomeSingle(true); // a pessoa cancelou o aviso: segue no modo comum
             }
 
-            Log.Info($"CMOptimizer {AppPaths.Version} {AppPaths.Arch} em {AppServices.Current.Windows.Name} ({AppServices.Current.Windows.FullBuild}), administrador: {Elevation.IsAdmin}");
+            Log.Info($"Compuword Optimizer {AppPaths.Version} {AppPaths.Arch} em {AppServices.Current.Windows.Name} ({AppServices.Current.Windows.FullBuild}), administrador: {Elevation.IsAdmin}");
             Theme.Apply(settings.Theme);
             Theme.FollowSystem();
             Layout.Apply(false);
@@ -128,10 +128,10 @@ namespace CMOptimizer
                 {
                     try { using var ok = EventWaitHandle.OpenExisting(StartedName); ok.Set(); } catch (Exception ex) { Log.Warn("Avisar a versão anterior: " + ex.Message); }
                     Log.Info($"Atualizado da versão {from} para a {AppPaths.Version}");
-                    if (Shell != null) Shell.Toast("CMOptimizer atualizado para a versão " + AppPaths.Version + ".");
-                    else Notify("CMOptimizer atualizado", "Agora na versão " + AppPaths.Version + ".");
+                    if (Shell != null) Shell.Toast("Compuword Optimizer atualizado para a versão " + AppPaths.Version + ".");
+                    else Notify("Compuword Optimizer atualizado", "Agora na versão " + AppPaths.Version + ".");
                 }
-                if (undone) Shell?.Toast("A versão nova não abriu neste PC, então o CMOptimizer voltou para a " + AppPaths.Version + ".", "warning.fill", "Attention");
+                if (undone) Shell?.Toast("A versão nova não abriu neste PC, então o Compuword Optimizer voltou para a " + AppPaths.Version + ".", "warning.fill", "Attention");
                 await System.Threading.Tasks.Task.Delay(from != null ? 4000 : 1000);
                 await System.Threading.Tasks.Task.Run(TidyUp);
                 if (from == null && !undone && AppSettings.Current.AutoUpdate) await CheckForUpdate();
@@ -156,7 +156,7 @@ namespace CMOptimizer
             var u = AppServices.Current.Updater;
             await u.Run(AppSettings.Current.BadVersion);
             if (u.Phase != UpdatePhase.Ready || Shell is { Touched: true } || Busy) return; // a barra na janela oferece reabrir
-            Shell?.Toast($"Atualizando para a versão {u.Found!.Version}. O CMOptimizer reabre em seguida.", "arrows-clockwise", "Accent");
+            Shell?.Toast($"Atualizando para a versão {u.Found!.Version}. O Compuword Optimizer reabre em seguida.", "arrows-clockwise", "Accent");
             await System.Threading.Tasks.Task.Delay(Shell == null ? 0 : 1800);
             if (Shell is not { Touched: true } && !Busy) RestartUpdated();
         }
@@ -202,7 +202,7 @@ namespace CMOptimizer
             Shutdown();
         }
 
-        /// <summary>Só um CMOptimizer aberto por vez: o segundo chama a janela do primeiro, menos quando era para abrir quieto.</summary>
+        /// <summary>Só um Compuword Optimizer aberto por vez: o segundo chama a janela do primeiro, menos quando era para abrir quieto.</summary>
         private bool BecomeSingle(bool call, bool again = false)
         {
             // Aberto a todos os níveis: uma instância comum precisa enxergar a que já roda como administrador.
@@ -220,7 +220,7 @@ namespace CMOptimizer
                 if (!again && OlderIsOpen()) { _single?.Dispose(); _single = null; Log.Info("Uma versão mais velha estava aberta: pedindo para fechar"); AskToClose(); return BecomeSingle(call, true); }
                 AllowSetForegroundWindow(-1); // deixa a outra janela vir para a frente
                 try { using var ev = EventWaitHandle.OpenExisting(ShowName, EventWaitHandleRights.Modify); ev.Set(); }
-                catch (Exception ex) { Log.Warn("Outra instância: " + ex.Message); MessageBox.Show("O CMOptimizer já está aberto. Procure o ícone dele ao lado do relógio.", "CMOptimizer"); }
+                catch (Exception ex) { Log.Warn("Outra instância: " + ex.Message); MessageBox.Show("O Compuword Optimizer já está aberto. Procure o ícone dele ao lado do relógio.", "Compuword Optimizer"); }
                 _single?.Dispose();
                 _single = null;
                 return false;
@@ -294,7 +294,7 @@ namespace CMOptimizer
             if (s.CareIntroSeen || !s.SmartBoost || Shell == null) return;
             s.CareIntroSeen = true;
             s.Save();
-            _ = Shell.Ask("O CMOptimizer cuida do PC sozinho",
+            _ = Shell.Ask("O Compuword Optimizer cuida do PC sozinho",
                 "Ele fica ao lado do relógio, abre com o Windows e age quando a memória, os temporários ou o disco passam do limite. Os limites ficam em Automático.\n\nFechar a janela não encerra o app: para isso, clique no ícone dele e escolha Sair.",
                 "Entendi", false, null, null);
         }
@@ -306,7 +306,7 @@ namespace CMOptimizer
             if (!s.TrayHintSeen)
             {
                 s.TrayHintSeen = true;
-                Notify("O CMOptimizer continua aqui", (s.SmartBoost ? "Ele segue cuidando do PC. " : "") + "Clique neste ícone para ver a memória e o processador, abrir o app ou sair.");
+                Notify("O Compuword Optimizer continua aqui", (s.SmartBoost ? "Ele segue cuidando do PC. " : "") + "Clique neste ícone para ver a memória e o processador, abrir o app ou sair.");
             }
             s.Save();
         }
@@ -344,7 +344,7 @@ namespace CMOptimizer
             e.Handled = true;
             if (Snapshots.Running) { Snapshots.Fail(e.Exception); return; }
             if (Shell is { IsLoaded: true } w) w.Toast("Algo deu errado: " + e.Exception.GetBaseException().Message, "warning.fill", "Attention");
-            else MessageBox.Show("Algo deu errado: " + e.Exception.GetBaseException().Message, "CMOptimizer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            else MessageBox.Show("Algo deu errado: " + e.Exception.GetBaseException().Message, "Compuword Optimizer", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

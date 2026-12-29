@@ -5,7 +5,7 @@
             xmlns:c="clr-namespace:CMOptimizer.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="{DynamicResource PagePad}">
-            <c:PageHeader Title="Configurações" Description="Como o CMOptimizer se comporta neste PC." />
+            <c:PageHeader Title="Configurações" Description="Como o Compuword Optimizer se comporta neste PC." />
 
             <TextBlock Style="{StaticResource H2}" Text="Otimização" Margin="0,0,0,8" />
             <Border Style="{StaticResource Panel}">
@@ -62,7 +62,7 @@
             <TextBlock Style="{StaticResource H2}" Text="Avisos" Margin="{DynamicResource SectionGap}" />
             <Border Style="{StaticResource Panel}">
                 <StackPanel x:Name="NoticeRows">
-                    <c:Row x:Name="NoticeRow" Icon="bell" Title="Avisos ao lado do relógio" Description="Desligado, o CMOptimizer trabalha em silêncio.">
+                    <c:Row x:Name="NoticeRow" Icon="bell" Title="Avisos ao lado do relógio" Description="Desligado, o Compuword Optimizer trabalha em silêncio.">
                         <CheckBox x:Name="NoticeOn" Style="{StaticResource Switch}" Click="SaveClick" AutomationProperties.Name="Avisos ao lado do relógio" />
                     </c:Row>
                     <c:Row Icon="bell-slash" Title="Silêncio em tela cheia" Description="Nenhum aviso aparece por cima de um jogo, um vídeo ou uma apresentação.">
@@ -96,7 +96,7 @@
             <Border Style="{StaticResource Panel}">
                 <StackPanel>
                     <c:Row x:Name="About" Icon="info" />
-                    <c:Row x:Name="UpdateRow" Icon="arrows-clockwise" Title="Versão do CMOptimizer">
+                    <c:Row x:Name="UpdateRow" Icon="arrows-clockwise" Title="Versão do Compuword Optimizer">
                         <Button x:Name="UpdateButton" Content="Procurar agora" Click="UpdateClick" />
                     </c:Row>
                     <c:Row Icon="download-simple" Title="Atualizar sozinho" Description="Ao abrir, o app procura uma versão nova, baixa, troca e reabre.">

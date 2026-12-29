@@ -61,6 +61,7 @@ namespace CMOptimizer.Views.Bench
             if (busy.Length == 0 || !busy[0].IsEnabled) return;
             var antes = Array.ConvertAll(busy, b => b.IsEnabled);
             foreach (var b in busy) b.IsEnabled = false;
+            using var cursor = Controls.BusyCursor.Show();
             try { await work(); }
             finally
             {

@@ -163,8 +163,8 @@ namespace CMOptimizer.Views
                 if (point)
                 {
                     Toast("Criando um ponto de restauração. Pode levar um minuto.", "clock-counter-clockwise", "Info");
-                    var error = await RestorePoints.Create("CMOptimizer: antes dos ajustes");
-                    if (error != null && !await Shell.Ask("Seguir sem ponto de restauração?", error + " O CMOptimizer guarda os valores anteriores do mesmo jeito.", "Seguir")) return;
+                    var error = await RestorePoints.Create("Compuword Optimizer: antes dos ajustes");
+                    if (error != null && !await Shell.Ask("Seguir sem ponto de restauração?", error + " O Compuword Optimizer guarda os valores anteriores do mesmo jeito.", "Seguir")) return;
                 }
                 var failed = new List<string>();
                 await Task.Run(() =>

@@ -5,7 +5,7 @@
             xmlns:c="clr-namespace:CMOptimizer.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="{DynamicResource PagePad}">
-            <c:PageHeader Title="Otimização automática" Description="O CMOptimizer fica ao lado do relógio, vigia o PC e age sozinho quando algo passa do limite.">
+            <c:PageHeader Title="Otimização automática" Description="O Compuword Optimizer fica ao lado do relógio, vigia o PC e age sozinho quando algo passa do limite.">
                 <StackPanel Orientation="Horizontal">
                     <CheckBox x:Name="Main" Style="{StaticResource Switch}" Click="MainClick" AutomationProperties.Name="Otimização automática" />
                     <TextBlock x:Name="MainText" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="10,0,0,0" MinWidth="62" />

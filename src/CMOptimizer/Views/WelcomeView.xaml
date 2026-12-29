@@ -23,7 +23,7 @@
                 <!-- 1. Objetivo -->
                 <StackPanel x:Name="Step1">
                     <TextBlock Style="{StaticResource H1}" FontSize="30" TextWrapping="Wrap" Text="Para que você usa este PC?" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="O CMOptimizer escolhe o que sugerir a partir daqui. Dá para trocar depois, na página Turbo." Margin="0,4,0,20" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="O Compuword Optimizer escolhe o que sugerir a partir daqui. Dá para trocar depois, na página Turbo." Margin="0,4,0,20" />
                     <v:GoalPicker x:Name="Goals" MaxWidth="620" HorizontalAlignment="Left" />
                 </StackPanel>
 
@@ -39,7 +39,7 @@
                 <!-- 3. O combinado -->
                 <StackPanel x:Name="Step3" Visibility="Collapsed">
                     <TextBlock Style="{StaticResource H1}" FontSize="30" TextWrapping="Wrap" Text="O combinado" />
-                    <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="Como o CMOptimizer se comporta neste PC." Margin="0,4,0,20" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="14" Text="Como o Compuword Optimizer se comporta neste PC." Margin="0,4,0,20" />
                     <Border Style="{StaticResource Panel}">
                         <StackPanel>
                             <c:Row Icon="hand-palm" Title="Nada muda sem você pedir" Description="Cada ajuste mostra o que faz antes, e você marca os que quer." />

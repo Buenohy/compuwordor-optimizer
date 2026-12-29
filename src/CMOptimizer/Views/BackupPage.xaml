@@ -5,7 +5,7 @@
             xmlns:c="clr-namespace:CMOptimizer.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="{DynamicResource PagePad}">
-            <c:PageHeader x:Name="Head" Title="Backups" Description="Pontos para o Windows voltar no tempo e o que o CMOptimizer guardou antes de mudar cada coisa.">
+            <c:PageHeader x:Name="Head" Title="Backups" Description="Pontos para o Windows voltar no tempo e o que o Compuword Optimizer guardou antes de mudar cada coisa.">
                 <Button x:Name="CreateButton" Style="{StaticResource Primary}" c:Ui.Icon="floppy-disk" Content="Criar ponto agora" Click="CreateClick" />
             </c:PageHeader>
 
@@ -25,7 +25,7 @@
                 </Grid>
             </Border>
 
-            <TextBlock Style="{StaticResource H2}" Text="O que o CMOptimizer guardou" Margin="{DynamicResource SectionGap}" />
+            <TextBlock Style="{StaticResource H2}" Text="O que o Compuword Optimizer guardou" Margin="{DynamicResource SectionGap}" />
             <Border Style="{StaticResource Panel}">
                 <StackPanel>
                     <c:Row x:Name="ChangesRow" Icon="clock-counter-clockwise" Title="Mudanças no Windows">

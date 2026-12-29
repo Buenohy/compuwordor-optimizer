@@ -46,9 +46,9 @@ RequestExecutionLevel user
 !endif
 !define ARQUIVO "CMOptimizer-${VERSAO}-${ARQ}-${TIPO}.exe"
 
-Name "CMOptimizer"
-Caption "Instalar o CMOptimizer"
-UninstallCaption "Remover o CMOptimizer"
+Name "Compuword Optimizer"
+Caption "Instalar o Compuword Optimizer"
+UninstallCaption "Remover o Compuword Optimizer"
 BrandingText "Compuword"
 OutFile "${PASTA}/${ARQUIVO}"
 ShowInstDetails nevershow
@@ -57,10 +57,10 @@ AutoCloseWindow false
 
 VIProductVersion "${VERSAO}.0"
 VIFileVersion "${VERSAO}.0"
-VIAddVersionKey /LANG=1046 "ProductName" "CMOptimizer"
+VIAddVersionKey /LANG=1046 "ProductName" "Compuword Optimizer"
 VIAddVersionKey /LANG=1046 "ProductVersion" "${VERSAO}"
 VIAddVersionKey /LANG=1046 "FileVersion" "${VERSAO}"
-VIAddVersionKey /LANG=1046 "FileDescription" "Instalador do CMOptimizer ${ARQ}"
+VIAddVersionKey /LANG=1046 "FileDescription" "Instalador do Compuword Optimizer ${ARQ}"
 VIAddVersionKey /LANG=1046 "OriginalFilename" "${ARQUIVO}"
 VIAddVersionKey /LANG=1046 "CompanyName" "Compuword"
 VIAddVersionKey /LANG=1046 "LegalCopyright" "© 2026 Compuword"
@@ -92,20 +92,20 @@ Var CtlDados
 !define MUI_PAGE_CUSTOMFUNCTION_PRE InicioAntes
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW InicioMostra
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE InicioSai
-!define MUI_WELCOMEPAGE_TITLE "CMOptimizer ${VERSAO} ${ARQ}"
+!define MUI_WELCOMEPAGE_TITLE "Compuword Optimizer ${VERSAO} ${ARQ}"
 !define MUI_WELCOMEPAGE_TEXT " "
 !insertmacro MUI_PAGE_WELCOME
 
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_FINISHPAGE_TITLE "Tudo pronto"
-!define MUI_FINISHPAGE_TEXT "O CMOptimizer está instalado e aparece no menu Iniciar. Ele abre com o Windows, fica ao lado do relógio e cuida do PC sozinho."
-!define MUI_FINISHPAGE_TEXT_REBOOT "O CMOptimizer está instalado. O .NET Framework, da Microsoft, pede para reiniciar o computador antes do primeiro uso. Salve o que estiver aberto."
+!define MUI_FINISHPAGE_TEXT "O Compuword Optimizer está instalado e aparece no menu Iniciar. Ele abre com o Windows, fica ao lado do relógio e cuida do PC sozinho."
+!define MUI_FINISHPAGE_TEXT_REBOOT "O Compuword Optimizer está instalado. O .NET Framework, da Microsoft, pede para reiniciar o computador antes do primeiro uso. Salve o que estiver aberto."
 !define MUI_FINISHPAGE_TEXT_REBOOTNOW "Reiniciar agora"
 !define MUI_FINISHPAGE_TEXT_REBOOTLATER "Reiniciar depois"
 !define MUI_FINISHPAGE_REBOOTLATER_DEFAULT
 !define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Abrir o CMOptimizer"
+!define MUI_FINISHPAGE_RUN_TEXT "Abrir o Compuword Optimizer"
 !define MUI_FINISHPAGE_RUN_FUNCTION AbreApp
 !define MUI_FINISHPAGE_LINK "www.compuword.com.br"
 !define MUI_FINISHPAGE_LINK_LOCATION "${SITE}"
@@ -146,7 +146,7 @@ Function .onInit
     ${EndIf}
   !endif
   ${If} ${AtMostWinVista}
-    MessageBox MB_OK|MB_ICONSTOP "O CMOptimizer precisa do Windows 7 ou mais novo." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "O Compuword Optimizer precisa do Windows 7 ou mais novo." /SD IDOK
     SetErrorLevel 2
     Quit
   ${EndIf}
@@ -183,6 +183,7 @@ Function .onInit
   ${If} $0$1 != ""
     StrCpy $Atalho 0
     ${If} ${FileExists} "$DESKTOP\CMOptimizer.lnk"
+    ${OrIf} ${FileExists} "$DESKTOP\Compuword Optimizer.lnk"
       StrCpy $Atalho 1
     ${EndIf}
   ${EndIf}
@@ -315,7 +316,7 @@ Function InstalaNet
     ; O link oficial do instalador web; ele mesmo baixa o resto.
     System::Call 'urlmon::URLDownloadToFileW(p 0, w "https://go.microsoft.com/fwlink/?LinkId=2085155", w "$PLUGINSDIR\ndp48.exe", i 0, p 0) i .r0'
     ${If} $0 != 0
-      MessageBox MB_YESNO|MB_ICONEXCLAMATION "Não deu para baixar o .NET Framework 4.8 da Microsoft. Confira a internet ou use o instalador completo do CMOptimizer, que já traz o .NET dentro.$\r$\n$\r$\nAbrir a página da Microsoft?" /SD IDNO IDNO +2
+      MessageBox MB_YESNO|MB_ICONEXCLAMATION "Não deu para baixar o .NET Framework 4.8 da Microsoft. Confira a internet ou use o instalador completo do Compuword Optimizer, que já traz o .NET dentro.$\r$\n$\r$\nAbrir a página da Microsoft?" /SD IDNO IDNO +2
       ExecShell "open" "${PAGINA_NET}"
       SetErrorLevel 3
       Abort "O .NET Framework 4.8 não foi baixado."
@@ -348,13 +349,13 @@ Function InstalaNet
   Pop $0
   ${If} $0 == 0
     ${If} $5 == 1602
-      StrCpy $1 "A instalação do .NET Framework 4.8 foi cancelada, e o CMOptimizer não funciona sem ele."
+      StrCpy $1 "A instalação do .NET Framework 4.8 foi cancelada, e o Compuword Optimizer não funciona sem ele."
     ${Else}
-      StrCpy $1 "O .NET Framework 4.8 não instalou (código $5), e o CMOptimizer não funciona sem ele. No Windows 7 e no 8.1, instale antes as atualizações do Windows Update."
+      StrCpy $1 "O .NET Framework 4.8 não instalou (código $5), e o Compuword Optimizer não funciona sem ele. No Windows 7 e no 8.1, instale antes as atualizações do Windows Update."
     ${EndIf}
     MessageBox MB_OK|MB_ICONEXCLAMATION $1 /SD IDOK
     SetErrorLevel 3
-    Abort "O CMOptimizer não foi instalado."
+    Abort "O Compuword Optimizer não foi instalado."
   ${EndIf}
 FunctionEnd
 
@@ -389,7 +390,7 @@ Section
     ${EndIf}
   ${EndIf}
 
-  DetailPrint "Copiando o CMOptimizer"
+  DetailPrint "Copiando o Compuword Optimizer"
   !insertmacro FechaApp
   SetOutPath $INSTDIR
   Delete "$INSTDIR\CMOptimizer.exe.antigo"
@@ -408,14 +409,17 @@ Section
   !endif
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   ${If} ${Errors}
-    MessageBox MB_OK|MB_ICONSTOP "Não deu para gravar em $INSTDIR. Feche o CMOptimizer e tente de novo." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Não deu para gravar em $INSTDIR. Feche o Compuword Optimizer e tente de novo." /SD IDOK
     SetErrorLevel 4
-    Abort "O CMOptimizer não foi instalado."
+    Abort "O Compuword Optimizer não foi instalado."
   ${EndIf}
 
-  CreateShortcut "$SMPROGRAMS\CMOptimizer.lnk" "$INSTDIR\CMOptimizer.exe" "" "" "" "" "" "Otimização, limpeza e ajustes do Windows"
+  ; O nome mudou na 2.1: some com os atalhos antigos antes de criar os novos
+  Delete "$SMPROGRAMS\CMOptimizer.lnk"
+  Delete "$DESKTOP\CMOptimizer.lnk"
+  CreateShortcut "$SMPROGRAMS\Compuword Optimizer.lnk" "$INSTDIR\CMOptimizer.exe" "" "" "" "" "" "Otimização, limpeza e ajustes do Windows"
   ${If} $Atalho == 1
-    CreateShortcut "$DESKTOP\CMOptimizer.lnk" "$INSTDIR\CMOptimizer.exe" "" "" "" "" "" "Otimização, limpeza e ajustes do Windows"
+    CreateShortcut "$DESKTOP\Compuword Optimizer.lnk" "$INSTDIR\CMOptimizer.exe" "" "" "" "" "" "Otimização, limpeza e ajustes do Windows"
   ${EndIf}
 
   ; Começa com o Windows, na bandeja. O app respeita quem desligar isso nas Configurações dele.
@@ -432,7 +436,7 @@ Section
   ${If} $Todos == 1
     StrCpy $1 " /TODOS"
   ${EndIf}
-  WriteRegStr SHCTX "${CHAVE}" "DisplayName" "CMOptimizer"
+  WriteRegStr SHCTX "${CHAVE}" "DisplayName" "Compuword Optimizer"
   WriteRegStr SHCTX "${CHAVE}" "DisplayVersion" "${VERSAO}"
   WriteRegStr SHCTX "${CHAVE}" "DisplayIcon" "$INSTDIR\CMOptimizer.exe"
   WriteRegStr SHCTX "${CHAVE}" "Publisher" "Compuword"
@@ -481,10 +485,10 @@ Function un.onInit
 FunctionEnd
 
 Function un.Confirma
-  !insertmacro MUI_HEADER_TEXT "Remover o CMOptimizer" "O programa sai deste computador."
+  !insertmacro MUI_HEADER_TEXT "Remover o Compuword Optimizer" "O programa sai deste computador."
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateLabel} 0 0 100% 36u "O que você mudou no Windows com o CMOptimizer continua valendo depois da remoção. Se quiser voltar atrás, cancele, abra o app e use Reparo, Mudanças feitas."
+  ${NSD_CreateLabel} 0 0 100% 36u "O que você mudou no Windows com o Compuword Optimizer continua valendo depois da remoção. Se quiser voltar atrás, cancele, abra o app e use Reparo, Mudanças feitas."
   Pop $0
   StrCpy $1 "Apagar também as configurações e o histórico de mudanças"
   SetShellVarContext all
@@ -515,6 +519,8 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\CMOptimizer.lnk"
   Delete "$DESKTOP\CMOptimizer.lnk"
+  Delete "$SMPROGRAMS\Compuword Optimizer.lnk"
+  Delete "$DESKTOP\Compuword Optimizer.lnk"
   DeleteRegKey SHCTX "${CHAVE}"
 
   ; Início com o Windows, só se apontava para este programa.

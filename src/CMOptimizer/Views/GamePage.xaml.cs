@@ -70,7 +70,7 @@ namespace CMOptimizer.Views
             var fast = TurboPlan.FastPlan(plans, active);
             PowerRow.Note = fast == null ? "Este PC só oferece o plano Equilibrado, então esta parte não faz nada nele." : fast == active ? "O PC já está neste plano o tempo todo." : null;
             TimerRow.Note = TimerService.ReachesOthers(S.Windows, S.Registry) ? null : S.Tweaks.Toggle("relogio-global") != null ? "Só chega aos jogos com a opção Valer para todos os programas, em Relógio do Windows."
-                : "Neste Windows 10, o pedido vale só para o próprio CMOptimizer: ligar aqui não ajuda os jogos.";
+                : "Neste Windows 10, o pedido vale só para o próprio Compuword Optimizer: ligar aqui não ajuda os jogos.";
             var list = await Task.Run(() => Game.Library.Read(Settings));
             ShowGames(list);
         }
@@ -107,7 +107,7 @@ namespace CMOptimizer.Views
             MainText.Text = on ? "Ligado" : "Desligado";
             if (on && !Settings.CloseToTray) { Settings.CloseToTray = true; Settings.Save(); }
             ShowNow();
-            Toast(on ? "Modo Jogo ligado. O CMOptimizer fica ao lado do relógio esperando um jogo abrir." : "Modo Jogo desligado.");
+            Toast(on ? "Modo Jogo ligado. O Compuword Optimizer fica ao lado do relógio esperando um jogo abrir." : "Modo Jogo desligado.");
         }
 
         private void SaveClick(object sender, RoutedEventArgs e)
@@ -238,7 +238,7 @@ namespace CMOptimizer.Views
             if (TimerService.Read() is not { } c) { ClockNumber.Text = "?"; ClockTitle.Text = "Este Windows não informa o relógio"; ClockText.Text = ""; HoldButton.Visibility = Visibility.Collapsed; return; }
             string Ms(double v) => v.ToString(v < 10 ? "0.0" : "0.0", Fmt.Culture) + " ms";
             ClockNumber.Text = Ms(c.Now);
-            ClockTitle.Text = TimerService.Held ? "Segurado pelo CMOptimizer" : c.Now < c.Slowest - .1 ? "Um programa aberto pediu mais precisão" : "No ritmo normal";
+            ClockTitle.Text = TimerService.Held ? "Segurado pelo Compuword Optimizer" : c.Now < c.Slowest - .1 ? "Um programa aberto pediu mais precisão" : "No ritmo normal";
             ClockText.Text = $"Vai de {Ms(c.Slowest)}, o mais econômico, a {Ms(c.Fastest)}, o mais preciso.";
             HoldButton.Content = TimerService.Held ? "Soltar" : "Segurar em " + Ms(c.Fastest);
             var t = S.Tweaks.Toggle("relogio-global");

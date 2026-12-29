@@ -141,7 +141,7 @@ namespace CMOptimizer.Views
                 PointButton.Content = "Criando...";
                 try
                 {
-                    var error = await RestorePoints.Create("CMOptimizer: ponto manual");
+                    var error = await RestorePoints.Create("Compuword Optimizer: ponto manual");
                     if (error == null) Toast("Ponto de restauração criado.");
                     else if (await Shell.Ask("O ponto não foi criado", error, "Abrir Proteção do Sistema", false, null, "Fechar")) Runner.TryOpen("SystemPropertiesProtection.exe");
                 }
@@ -181,7 +181,7 @@ namespace CMOptimizer.Views
         {
             var list = S.History.Records;
             if (list.Any(r => r.NeedsAdmin) && !await NeedAdmin("Desfazer todas as mudanças", "reparo/mudancas")) return;
-            if (!await Shell.Ask($"Desfazer {Fmt.Count(list.Count, "mudança", "mudanças")}?", "Tudo que o CMOptimizer mudou volta a ser como era antes, inclusive itens da inicialização.", "Desfazer tudo")) return;
+            if (!await Shell.Ask($"Desfazer {Fmt.Count(list.Count, "mudança", "mudanças")}?", "Tudo que o Compuword Optimizer mudou volta a ser como era antes, inclusive itens da inicialização.", "Desfazer tudo")) return;
             await Do(UndoAllButton, async () =>
             {
                 var failed = await Task.Run(() => S.History.UndoAll());

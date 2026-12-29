@@ -1,6 +1,8 @@
-# CMOptimizer
+# Compuword Optimizer (código: CMOptimizer)
 
 App da Compuword que otimiza, limpa e diagnostica o Windows. Versão atual: **2.0.1**. Há também um app Android (1.0.0), em projeto separado.
+
+O **nome exibido** é "Compuword Optimizer" (decisão do Gabriel, 29/12/2026): janela, menu, bandeja, mensagens, relatórios e instalador. **"CMOptimizer" segue como nome técnico** e NÃO muda: exe e pastas (`CMOptimizer.exe`, `%LocalAppData%\CMOptimizer`, `ProgramData`), chaves de Registro, mutexes/pipes (`Local\CMOptimizer.*`), o salt de `Secret`, o valor da inicialização automática, o prefixo do perfil Wi-Fi temporário e o texto assinado do `Updater` (mudar esse quebra a verificação RSA das versões publicadas).
 O manual completo é o `LEIA-ME.md`. Leia a seção do assunto antes de mexer nele.
 
 ## Regras de trabalho

@@ -284,7 +284,7 @@ namespace CMOptimizer.Services
         public async Task<string?> Point()
         {
             if (PointDone) return null;
-            var error = await MakePoint("CMOptimizer: antes de mudar drivers");
+            var error = await MakePoint("Compuword Optimizer: antes de mudar drivers");
             PointDone = error == null;
             if (error != null) Log.Warn("Ponto de restauração: " + error);
             return error;

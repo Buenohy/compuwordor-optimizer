@@ -29,8 +29,8 @@ def painel(largura, altura, fonte):
     for x, y in NODES: c.new_path(); c.arc(x, y, NODE_R, 0, 2*math.pi); c.fill()
     c.set_source_rgb(1, 1, 1); ring(c); c.fill(); c.restore(); s.flush()
     im = Image.frombuffer("RGB", (largura, altura), bytes(s.get_data()), "raw", "BGRX", s.get_stride(), 1).copy()
-    d = ImageDraw.Draw(im); f = ImageFont.truetype(fonte, int(largura * .128))
-    d.text((cx, cy + k * 1.62), "CMOptimizer", font=f, fill=(238, 245, 251), anchor="mm")
+    d = ImageDraw.Draw(im); f = ImageFont.truetype(fonte, int(largura * .085))  # nome maior: fonte menor para caber na largura
+    d.text((cx, cy + k * 1.62), "Compuword Optimizer", font=f, fill=(238, 245, 251), anchor="mm")
     return im
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition />
         </Grid.RowDefinitions>
-        <c:PageHeader x:Name="Head" Title="Reparo" Description="Conserta a barra de tarefas e o Windows, e desfaz qualquer mudança feita pelo CMOptimizer." Margin="{DynamicResource HeadPad}" />
+        <c:PageHeader x:Name="Head" Title="Reparo" Description="Conserta a barra de tarefas e o Windows, e desfaz qualquer mudança feita pelo Compuword Optimizer." Margin="{DynamicResource HeadPad}" />
         <c:TabStrip x:Name="TabBar" Grid.Row="1" Items="Barra de tarefas|Sistema|Mudanças feitas" Margin="{DynamicResource InnerSide}" />
 
         <!-- Barra de tarefas -->
@@ -85,11 +85,11 @@
         <ScrollViewer x:Name="HistoryTab" Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False">
             <StackPanel Margin="{DynamicResource InnerPad}">
                 <c:Split x:Name="HistoryHead" Margin="0,0,0,10">
-                    <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Text="Cada linha volta ao valor que existia antes da primeira vez que o CMOptimizer mexeu nela." />
+                    <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Text="Cada linha volta ao valor que existia antes da primeira vez que o Compuword Optimizer mexeu nela." />
                     <Button x:Name="UndoAllButton" Content="Desfazer tudo" Click="UndoAllClick" />
                 </c:Split>
                 <Border x:Name="HistoryPanel" Style="{StaticResource Panel}"><StackPanel x:Name="History" /></Border>
-                <c:EmptyState x:Name="HistoryEmpty" Icon="clock-counter-clockwise" Title="Nada para desfazer" Description="Nenhuma mudança do CMOptimizer está valendo neste PC. Quando você mudar algo, aparece aqui." />
+                <c:EmptyState x:Name="HistoryEmpty" Icon="clock-counter-clockwise" Title="Nada para desfazer" Description="Nenhuma mudança do Compuword Optimizer está valendo neste PC. Quando você mudar algo, aparece aqui." />
             </StackPanel>
         </ScrollViewer>
     </Grid>

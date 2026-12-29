@@ -218,8 +218,8 @@ namespace CMOptimizer.Views
                     if (point)
                     {
                         BarText.Text = "Criando um ponto de restauração. Pode levar um minuto.";
-                        var error = await RestorePoints.Create("CMOptimizer: antes do Turbo");
-                        if (error != null && !await Shell.Ask("Seguir sem ponto de restauração?", error + " O CMOptimizer guarda os valores anteriores do mesmo jeito.", "Seguir")) return;
+                        var error = await RestorePoints.Create("Compuword Optimizer: antes do Turbo");
+                        if (error != null && !await Shell.Ask("Seguir sem ponto de restauração?", error + " O Compuword Optimizer guarda os valores anteriores do mesmo jeito.", "Seguir")) return;
                     }
                     int done = 0;
                     BarProgress.Value = 0;

@@ -75,7 +75,7 @@ namespace CMOptimizer.Views
             WarnTemp.IsChecked = s.WarnTemp;
             WarnStartup.IsChecked = s.WarnNewStartup;
             Point.IsChecked = s.RestorePointBeforeBulk;
-            About.Title = $"CMOptimizer {AppPaths.Version} {AppPaths.Arch}, Compuword";
+            About.Title = $"Compuword Optimizer {AppPaths.Version} {AppPaths.Arch}, Compuword";
             About.Description = $"{S.Windows.Name}, compilação {S.Windows.FullBuild}. Já liberou {Fmt.Bytes(s.TotalFreed)} em disco neste PC.";
             _filling = false;
         }
@@ -130,7 +130,7 @@ namespace CMOptimizer.Views
             }
             Settings.Hotkey = combo;
             Settings.Save();
-            if (combo.Length > 0) Toast($"{Hotkey.Show(combo)} abre e esconde o CMOptimizer.");
+            if (combo.Length > 0) Toast($"{Hotkey.Show(combo)} abre e esconde o Compuword Optimizer.");
         }
 
         private void CareClick(object sender, RoutedEventArgs e) => Shell.Go("automatico");
@@ -151,7 +151,7 @@ namespace CMOptimizer.Views
             {
                 Services.AutoStart.Set(S.Registry, Settings, on);
                 Settings.Save();
-                Toast(on ? "O CMOptimizer vai abrir na bandeja quando o Windows ligar." : "O CMOptimizer não abre mais com o Windows.");
+                Toast(on ? "O Compuword Optimizer vai abrir na bandeja quando o Windows ligar." : "O Compuword Optimizer não abre mais com o Windows.");
                 return System.Threading.Tasks.Task.CompletedTask;
             });
             AutoStart.IsChecked = Services.AutoStart.IsOn(S.Registry, Settings);

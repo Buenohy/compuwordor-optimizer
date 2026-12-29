@@ -68,6 +68,7 @@
 
     <!-- ==================== Botões ==================== -->
     <Style x:Key="ButtonBase" TargetType="ButtonBase">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Height" Value="34" />
@@ -191,6 +192,7 @@
 
     <!-- ==================== Interruptor em bloco ==================== -->
     <Style x:Key="Switch" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Width" Value="42" />
         <Setter Property="Height" Value="22" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
@@ -245,6 +247,7 @@
 
     <!-- ==================== Caixa de seleção ==================== -->
     <Style TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
@@ -295,6 +298,7 @@
          em vez do preto do Windows que some no tema escuro. Os estilos nomeados (Tab, NavItem, Choice…)
          continuam valendo onde são aplicados. -->
     <Style TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
@@ -333,6 +337,7 @@
 
     <!-- ==================== Abas ==================== -->
     <Style x:Key="Tab" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="{DynamicResource TabSize}" />
         <Setter Property="Foreground" Value="{DynamicResource Text2}" />
@@ -362,6 +367,7 @@
 
     <!-- ==================== Menu lateral ==================== -->
     <Style x:Key="NavItem" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Height" Value="28" />
@@ -407,6 +413,7 @@
 
     <!-- Menu da janela compacta: ícone com o nome embaixo -->
     <Style x:Key="RailItem" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="10.5" />
         <Setter Property="Height" Value="47" />
@@ -444,6 +451,7 @@
     </Style>
     <!-- Mesmo desenho, para o que só abre algo (o site) -->
     <Style x:Key="RailLink" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="10.5" />
         <Setter Property="Height" Value="47" />
@@ -531,6 +539,7 @@
 
     <!-- Uma opção entre poucas, lado a lado -->
     <Style x:Key="Choice" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Height" Value="38" />
@@ -676,6 +685,7 @@
         </Setter>
     </Style>
     <Style TargetType="ComboBox">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Height" Value="34" />
@@ -1056,6 +1066,7 @@
 
     <!-- Linha clicável que leva a outra página -->
     <Style x:Key="LinkRow" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
         <Setter Property="Height" Value="45" />
@@ -1093,6 +1104,7 @@
 
     <!-- Atalho em cartão: ícone ao lado do nome ou, na janela compacta, em cima dele -->
     <Style x:Key="Tile" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="MinHeight" Value="46" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
@@ -1141,6 +1153,7 @@
 
     <!-- Entrada de um grupo na janela compacta: ícone, nome, uma frase e a seta -->
     <Style x:Key="GroupEntry" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
         <Setter Property="Margin" Value="0,0,0,8" />
@@ -1171,6 +1184,7 @@
 
     <!-- Painel que abre e fecha pelo título -->
     <Style x:Key="FoldHead" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
@@ -1254,6 +1268,7 @@
 
     <!-- Escolha em cartão: ícone, nome e uma frase -->
     <Style x:Key="GoalTile" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
         <Setter Property="Template">

@@ -333,7 +333,7 @@ namespace CMOptimizer.Tests
             s.Registry.Set(Hive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", RegValue.D(24));
             s.Tweaks.Set(s.Tweaks.Toggle("primeiro-plano")!, true);
             var text = RecordExport.Build(s);
-            Assert.That(text, Does.Contain("Registro do CMOptimizer " + AppPaths.Version).And.Contain("Mudanças no Windows em vigor: 1").And.Contain("Win32PrioritySeparation: 24 para "));
+            Assert.That(text, Does.Contain("Registro do Compuword Optimizer " + AppPaths.Version).And.Contain("Mudanças no Windows em vigor: 1").And.Contain("Win32PrioritySeparation: 24 para "));
             Assert.That(text, Does.Contain("Modo Jogo: 0 partidas"));
         }
 

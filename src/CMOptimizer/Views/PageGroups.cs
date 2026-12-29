@@ -63,7 +63,7 @@ namespace CMOptimizer.Views
                 new("reparo/sistema", "first-aid-kit", "Consertar o Windows", "SFC, DISM, Windows Update e pontos de restauração"),
                 new("rede", "wifi-high", "Rede", "Testar a conexão, a velocidade e o DNS"),
                 new("backups", "floppy-disk", "Backups", "Pontos de restauração e o registro do que mudou"),
-                new("reparo/mudancas", "clock-counter-clockwise", "Mudanças feitas", "Desfazer o que o CMOptimizer mudou"))
+                new("reparo/mudancas", "clock-counter-clockwise", "Mudanças feitas", "Desfazer o que o Compuword Optimizer mudou"))
         };
 
         // Página que pertence a cada ícone do menu, quando ela não está sozinha nele.

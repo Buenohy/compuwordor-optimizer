@@ -75,7 +75,7 @@ namespace CMOptimizer.Services
 
             ExtrasSections(sb, extras);
 
-            sb.Append("<p class=\"foot\">Gerado pelo CMOptimizer").Append(last != null && last.AppVersion.Length > 0 ? " " + Esc(last.AppVersion) : "")
+            sb.Append("<p class=\"foot\">Gerado pelo Compuword Optimizer").Append(last != null && last.AppVersion.Length > 0 ? " " + Esc(last.AppVersion) : "")
               .Append(" · www.compuword.com.br</p>\n</body>\n</html>\n");
             return sb.ToString();
         }

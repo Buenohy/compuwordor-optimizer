@@ -5,7 +5,7 @@
             xmlns:c="clr-namespace:CMOptimizer.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="{DynamicResource PagePad}">
-            <c:PageHeader Title="Segurança" Description="O estado de cada proteção do Windows. O CMOptimizer só liga proteções, nunca desliga.">
+            <c:PageHeader Title="Segurança" Description="O estado de cada proteção do Windows. O Compuword Optimizer só liga proteções, nunca desliga.">
                 <c:Actions>
                     <Button x:Name="CenterButton" c:Ui.Icon="arrow-square-out" Content="Segurança do Windows" Click="OpenClick" />
                 </c:Actions>

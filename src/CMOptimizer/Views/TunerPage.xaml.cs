@@ -125,7 +125,7 @@ namespace CMOptimizer.Views
         /// <summary>O programa grava as próprias opções ao sair e passaria por cima da mudança: precisa estar fechado.</summary>
         private async Task<bool> CloseApp(TunedApp a)
         {
-            if (!await Shell.Ask($"Fechar {a.Name}?", $"O {a.Name} está aberto e grava as opções dele ao sair, por cima desta mudança. O CMOptimizer fecha o programa, muda a opção, e você abre de novo quando quiser.", "Fechar e mudar")) return false;
+            if (!await Shell.Ask($"Fechar {a.Name}?", $"O {a.Name} está aberto e grava as opções dele ao sair, por cima desta mudança. O Compuword Optimizer fecha o programa, muda a opção, e você abre de novo quando quiser.", "Fechar e mudar")) return false;
             var errors = await Task.Run(() =>
             {
                 bool Game(ProcGroup g) => g.Path?.Has(@"\steamapps\") == true; // os jogos moram dentro da pasta da Steam

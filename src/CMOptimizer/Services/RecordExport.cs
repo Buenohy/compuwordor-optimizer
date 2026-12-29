@@ -12,7 +12,7 @@ namespace CMOptimizer.Services
         public static string Build(AppServices s)
         {
             var b = new StringBuilder();
-            b.AppendLine($"Registro do CMOptimizer {AppPaths.Version} {AppPaths.Arch}, Compuword");
+            b.AppendLine($"Registro do Compuword Optimizer {AppPaths.Version} {AppPaths.Arch}, Compuword");
             b.AppendLine($"PC {Environment.MachineName}, {s.Windows.Name} (compilação {s.Windows.FullBuild})");
             b.AppendLine("Salvo em " + DateTime.Now.ToString("g", Fmt.Culture)).AppendLine();
 

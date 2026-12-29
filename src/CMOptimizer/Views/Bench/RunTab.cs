@@ -144,7 +144,7 @@ namespace CMOptimizer.Views.Bench
             var shell = App.Current.Shell;
             if (!Elevation.IsAdmin) { shell?.Elevate("bancada"); return; }
             if (shell != null && !await shell.Ask("Instalar o leitor de sensores?",
-                "O CMOptimizer usa o PawnIO, um driver gratuito e de código aberto. A versão assinada é baixada do endereço oficial e conferida antes de instalar.\n\nEle fica no Windows até o \"Limpar vestígios\" do Relatório (ou Aplicativos do Windows).",
+                "O Compuword Optimizer usa o PawnIO, um driver gratuito e de código aberto. A versão assinada é baixada do endereço oficial e conferida antes de instalar.\n\nEle fica no Windows até o \"Limpar vestígios\" do Relatório (ou Aplicativos do Windows).",
                 "Instalar")) return;
             try
             {

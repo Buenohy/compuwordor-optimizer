@@ -1,4 +1,4 @@
-# CMOptimizer
+# Compuword Optimizer
 
 Limpa, examina, ajusta e conserta o Windows, prepara o PC para os jogos, cuida dele em segundo plano e tem um botão de suporte da [Compuword](https://www.compuword.com.br).
 

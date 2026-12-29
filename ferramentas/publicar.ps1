@@ -134,10 +134,10 @@ if (Get-Command gh -ErrorAction SilentlyContinue) {
     $pagina = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'pagina-do-github.md')))
     if (Quieto { gh api -X PUT "repos/$repositorio/contents/README.md" -f 'message=Apresentação do CMOptimizer' -f "content=$pagina" }) { Write-Host 'A página inicial do repositório foi criada.' }
   }
-  & gh release create "v$versao" $arquivos --repo $repositorio --title "CMOptimizer $versao" --notes $(if ($Notas) { $Notas } else { "CMOptimizer $versao" }) --latest
+  & gh release create "v$versao" $arquivos --repo $repositorio --title "Compuword Optimizer $versao" --notes $(if ($Notas) { $Notas } else { "Compuword Optimizer $versao" }) --latest
   if ($LASTEXITCODE -eq 0) { Etapa "Publicado. Os CMOptimizer instalados pegam a versão $versao na próxima vez que abrirem."; exit 0 }
   Write-Host 'O envio automático falhou. Termine pelo navegador:' -ForegroundColor Yellow
 }
 Etapa 'Falta um passo: na página que abriu, arraste todos os arquivos da pasta "saida" e clique em "Publish release".'
-Start-Process ("https://github.com/$repositorio/releases/new?tag=v$versao&title=" + [Uri]::EscapeDataString("CMOptimizer $versao") + '&body=' + [Uri]::EscapeDataString($Notas))
+Start-Process ("https://github.com/$repositorio/releases/new?tag=v$versao&title=" + [Uri]::EscapeDataString("Compuword Optimizer $versao") + '&body=' + [Uri]::EscapeDataString($Notas))
 Start-Process $saida

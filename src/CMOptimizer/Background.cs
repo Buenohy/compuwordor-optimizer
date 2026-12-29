@@ -36,7 +36,7 @@ namespace CMOptimizer
         public void Start()
         {
             using (var s = Application.GetResourceStream(new Uri("/CMOptimizer;component/Assets/cmoptimizer.ico", UriKind.Relative))!.Stream)
-                _tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Text = "CMOptimizer", Visible = true };
+                _tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Text = "Compuword Optimizer", Visible = true };
             // Um clique, com qualquer botão, abre o painel; dois abrem o app.
             _tray.MouseClick += (_, e) => TogglePanel(Forms.Control.MousePosition);
             _tray.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) { _panel?.Close(); App.Current.ShowShell(null); } };
@@ -175,7 +175,7 @@ namespace CMOptimizer
         {
             if (_tray == null) return;
             var m = Care.Memory.Total > 0 ? Care.Memory : MemoryInfo.Read();
-            _tray.Text = $"CMOptimizer: memória em {Fmt.Percent(m.UsedFraction)}" + (AppServices.Current.Game.Now != null ? ", Modo Jogo ligado" : AppSettings.Current.SmartBoost ? "" : ", automático desligado");
+            _tray.Text = $"Compuword Optimizer: memória em {Fmt.Percent(m.UsedFraction)}" + (AppServices.Current.Game.Now != null ? ", Modo Jogo ligado" : AppSettings.Current.SmartBoost ? "" : ", automático desligado");
             if (Care.AnySlowed && !_front.IsEnabled) _front.Start();
         }
 

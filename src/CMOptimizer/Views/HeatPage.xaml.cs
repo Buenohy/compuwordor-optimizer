@@ -134,7 +134,7 @@ namespace CMOptimizer.Views
         {
             if (S.Heat.Gap == HeatGap.NeedsAdmin) { Shell.Elevate("temperatura"); return; }
             if (!await Shell.Ask("Instalar o leitor de sensores?",
-                "O CMOptimizer usa o PawnIO, um driver gratuito e de código aberto. A versão assinada é baixada do endereço oficial e conferida antes de instalar.\n\nEle fica instalado no Windows, só atende programas abertos como administrador e dá para remover quando quiser, em Aplicativos.",
+                "O Compuword Optimizer usa o PawnIO, um driver gratuito e de código aberto. A versão assinada é baixada do endereço oficial e conferida antes de instalar.\n\nEle fica instalado no Windows, só atende programas abertos como administrador e dá para remover quando quiser, em Aplicativos.",
                 "Instalar")) return;
             if (!Elevation.IsAdmin) { Shell.Elevate("temperatura/instalar"); return; }
             await (_load = Install());

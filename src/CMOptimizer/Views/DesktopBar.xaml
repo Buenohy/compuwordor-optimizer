@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:CMOptimizer.Controls"
-        Title="Barra do CMOptimizer" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        Title="Barra do Compuword Optimizer" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True"
         SizeToContent="WidthAndHeight" WindowStartupLocation="Manual" FontFamily="{StaticResource BodyFont}" UseLayoutRounding="True">
     <Border Background="{DynamicResource Nav}" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" CornerRadius="6" Padding="12,0,4,0" Height="42" MouseLeftButtonDown="Drag" Cursor="SizeAll" ToolTip="Arraste para mudar de lugar">
         <StackPanel Orientation="Horizontal">
@@ -10,12 +10,12 @@
                 <TextBlock x:Name="Text" Style="{StaticResource Number}" FontSize="13.5" />
                 <c:UsageBar x:Name="Usage" Height="4" Margin="0,3,0,0" />
             </StackPanel>
-            <Button x:Name="Boost" Style="{StaticResource IconButton}" Cursor="Arrow" c:Ui.Icon="lightning" AutomationProperties.Name="Otimizar agora" Foreground="{DynamicResource Accent}" Click="BoostClick" />
-            <Button Style="{StaticResource IconButton}" Cursor="Arrow" c:Ui.Icon="crop" AutomationProperties.Name="Capturar a tela" Click="ShotClick" />
-            <Button x:Name="TextButton" Style="{StaticResource IconButton}" Cursor="Arrow" c:Ui.Icon="text-t" AutomationProperties.Name="Copiar texto da tela" Click="TextClick" />
-            <Button Style="{StaticResource IconButton}" Cursor="Arrow" c:Ui.Icon="calculator" AutomationProperties.Name="Calculadora" Click="CalcClick" />
-            <Button Style="{StaticResource IconButton}" Cursor="Arrow" c:Ui.Icon="arrow-square-out" AutomationProperties.Name="Abrir o CMOptimizer" Click="OpenClick" />
-            <Button Style="{StaticResource IconButton}" Cursor="Arrow" c:Ui.Icon="x" AutomationProperties.Name="Fechar a barra" Width="26" Foreground="{DynamicResource Text3}" Click="CloseClick" />
+            <Button x:Name="Boost" Style="{StaticResource IconButton}" c:Ui.Icon="lightning" AutomationProperties.Name="Otimizar agora" Foreground="{DynamicResource Accent}" Click="BoostClick" />
+            <Button Style="{StaticResource IconButton}" c:Ui.Icon="crop" AutomationProperties.Name="Capturar a tela" Click="ShotClick" />
+            <Button x:Name="TextButton" Style="{StaticResource IconButton}" c:Ui.Icon="text-t" AutomationProperties.Name="Copiar texto da tela" Click="TextClick" />
+            <Button Style="{StaticResource IconButton}" c:Ui.Icon="calculator" AutomationProperties.Name="Calculadora" Click="CalcClick" />
+            <Button Style="{StaticResource IconButton}" c:Ui.Icon="arrow-square-out" AutomationProperties.Name="Abrir o Compuword Optimizer" Click="OpenClick" />
+            <Button Style="{StaticResource IconButton}" c:Ui.Icon="x" AutomationProperties.Name="Fechar a barra" Width="26" Foreground="{DynamicResource Text3}" Click="CloseClick" />
         </StackPanel>
     </Border>
 </Window>

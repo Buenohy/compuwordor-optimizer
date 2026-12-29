@@ -63,6 +63,7 @@ namespace CMOptimizer.Views
         protected async Task Do(UIElement? button, Func<Task> work)
         {
             if (button != null) button.IsEnabled = false;
+            using var busy = Controls.BusyCursor.Show();
             try { await work(); }
             catch (OperationCanceledException) { }
             catch (UnauthorizedAccessException ex) { Log.Error("Sem permissão", ex); Warn(Elevation.IsAdmin ? "O Windows não deixou fazer isso." : "Isso precisa de administrador."); }

@@ -87,7 +87,7 @@ namespace CMOptimizer.Views
             bool tray = s.CloseToTray, start = AutoStart.IsOn(S.Registry, s);
             GapBox.Visibility = s.SmartBoost && !(tray && start) ? Visibility.Visible : Visibility.Collapsed;
             GapText.Text = !tray && !start ? "Fechar a janela encerra o app, e ele não abre com o Windows. Assim, só funciona com a janela aberta."
-                : !tray ? "Fechar a janela encerra o app, e a otimização automática para junto." : "O app não abre com o Windows: depois de reiniciar o PC, ela só volta quando você abrir o CMOptimizer.";
+                : !tray ? "Fechar a janela encerra o app, e a otimização automática para junto." : "O app não abre com o Windows: depois de reiniciar o PC, ela só volta quando você abrir o Compuword Optimizer.";
 
             Done.Children.Clear();
             var list = care.History.Take(30).ToList();
@@ -127,7 +127,7 @@ namespace CMOptimizer.Views
             StayAlive();
             Settings.Save();
             Render();
-            Toast("Pronto: o CMOptimizer fica ao lado do relógio e abre com o Windows.");
+            Toast("Pronto: o Compuword Optimizer fica ao lado do relógio e abre com o Windows.");
         }
 
         private void SaveClick(object sender, RoutedEventArgs e)

@@ -35,14 +35,14 @@ namespace CMOptimizer.Views
         private async Task Load()
         {
             var (points, on, drivers) = await Task.Run(() => (Safe(), RestorePoints.IsOn(S.Registry), new RemovedStore(AppPaths.RemovedDrivers).List().Count));
-            DriversRow.Description = drivers == 0 ? "Nenhuma cópia guardada. Ao remover um driver, o CMOptimizer guarda uma cópia dele antes." : Fmt.Count(drivers, "cópia guardada", "cópias guardadas") + ". Dá para devolver na página Drivers.";
+            DriversRow.Description = drivers == 0 ? "Nenhuma cópia guardada. Ao remover um driver, o Compuword Optimizer guarda uma cópia dele antes." : Fmt.Count(drivers, "cópia guardada", "cópias guardadas") + ". Dá para devolver na página Drivers.";
             OffBox.Visibility = on == false && points.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             PointsTitle.Text = points.Count == 0 ? "Pontos de restauração" : $"Pontos de restauração ({points.Count})";
             NoPoints.Visibility = points.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             // Sem administrador, o Windows não conta quais pontos existem.
             bool blind = points.Count == 0 && !Elevation.IsAdmin && on != false;
             NoPoints.Title = blind ? "O Windows só mostra os pontos para administradores" : "Nenhum ponto ainda";
-            NoPoints.Description = blind ? "Abra o CMOptimizer como administrador para ver, criar e voltar a um ponto." : "Um ponto guarda os arquivos do Windows, os programas e os drivers. Se algo der errado, o PC volta para como estava. Seus documentos não mudam.";
+            NoPoints.Description = blind ? "Abra o Compuword Optimizer como administrador para ver, criar e voltar a um ponto." : "Um ponto guarda os arquivos do Windows, os programas e os drivers. Se algo der errado, o PC volta para como estava. Seus documentos não mudam.";
             if (blind && NoPoints.Content == null)
             {
                 var b = new Button { Content = "Abrir como administrador" };
@@ -82,7 +82,7 @@ namespace CMOptimizer.Views
                 Working.Visibility = Visibility.Visible;
                 try
                 {
-                    var error = await RestorePoints.Create("CMOptimizer: criado por você");
+                    var error = await RestorePoints.Create("Compuword Optimizer: criado por você");
                     if (error != null) { Warn(error); return; }
                     FirstSteps.Done("ponto");
                     Sounds.Play(Sounds.Done);
@@ -133,7 +133,7 @@ namespace CMOptimizer.Views
 
         private async void ExportClick(object sender, RoutedEventArgs e) => await Do(ExportButton, async () =>
         {
-            var file = await Task.Run(() => RecordExport.Save(RecordExport.Build(S), "Registro do CMOptimizer"));
+            var file = await Task.Run(() => RecordExport.Save(RecordExport.Build(S), "Registro do Compuword Optimizer"));
             Toast("Salvo: " + System.IO.Path.GetFileName(file));
             Runner.Reveal(file);
         });

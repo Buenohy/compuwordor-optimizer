@@ -138,7 +138,7 @@ namespace CMOptimizer.Tests
             var u = pc.Updater(s);
             Go(u);
             Assert.That((u.Phase, pc.IsNew), Is.EqualTo((UpdatePhase.Failed, false)));
-            Assert.That(u.Problem, Does.Contain("não é o CMOptimizer " + AppPaths.Arch));
+            Assert.That(u.Problem, Does.Contain("não é o Compuword Optimizer " + AppPaths.Arch));
         }
 
         [Test]

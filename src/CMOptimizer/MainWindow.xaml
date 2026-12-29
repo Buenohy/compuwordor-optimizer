@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:CMOptimizer.Controls"
-        Title="CMOptimizer" Width="1180" Height="880" MinWidth="980" MinHeight="640"
+        Title="Compuword Optimizer" Width="1180" Height="880" MinWidth="980" MinHeight="640"
         WindowStartupLocation="CenterScreen" Icon="Assets/cmoptimizer.ico"
         Background="{DynamicResource Window}" Foreground="{DynamicResource Text}"
         FontFamily="{StaticResource BodyFont}" FontSize="13.5" UseLayoutRounding="True"
@@ -28,7 +28,7 @@
         <Border x:Name="CompactBar" Grid.ColumnSpan="2" Height="42" Background="{DynamicResource Nav}" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal" Margin="14,0,0,0">
                 <Control Template="{StaticResource LogoMark}" Width="22" Height="22" Focusable="False" VerticalAlignment="Center" />
-                <TextBlock Text="CMOptimizer" Style="{StaticResource H1}" FontSize="16" Margin="10,0,0,1" VerticalAlignment="Center" />
+                <TextBlock Text="Compuword Optimizer" Style="{StaticResource H1}" FontSize="16" Margin="10,0,0,1" VerticalAlignment="Center" />
             </StackPanel>
         </Border>
 
@@ -36,8 +36,8 @@
         <Border x:Name="FullMenu" Grid.Row="1" Background="{DynamicResource Nav}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,14,8,10">
-                    <Control Template="{StaticResource LogoMark}" Width="30" Height="30" Focusable="False" VerticalAlignment="Center" />
-                    <TextBlock Text="CMOptimizer" Style="{StaticResource H1}" FontSize="20" Margin="11,0,0,1" VerticalAlignment="Center" />
+                    <Control Template="{StaticResource LogoMark}" Width="28" Height="28" Focusable="False" VerticalAlignment="Center" />
+                    <TextBlock Text="Compuword Optimizer" Style="{StaticResource H1}" FontSize="17" Margin="10,0,0,1" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <!-- Pesquisa no app: filtra a cada tecla; Enter ou clique abre a página -->
@@ -60,6 +60,7 @@
                                     <ListBox.ItemContainerStyle>
                                         <Style TargetType="ListBoxItem">
                                             <Setter Property="Focusable" Value="False" />
+                                            <Setter Property="Cursor" Value="Hand" />
                                             <Setter Property="Padding" Value="10,7" />
                                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                         </Style>

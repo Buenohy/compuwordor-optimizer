@@ -33,6 +33,7 @@
         </Style>
         <!-- Passo da lista "Comece por aqui" -->
         <Style x:Key="Step" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
             <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="Template">

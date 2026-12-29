@@ -397,6 +397,7 @@ namespace CMOptimizer
         {
             _dialog?.TrySetResult(false);
             _dialog = new TaskCompletionSource<bool>();
+            Controls.BusyCursor.Asking(true);
             _focusBefore = System.Windows.Input.Keyboard.FocusedElement;
             DialogTitle.Text = title;
             DialogText.Text = text;
@@ -420,6 +421,7 @@ namespace CMOptimizer
 
         internal void CloseDialog(bool result)
         {
+            Controls.BusyCursor.Asking(false);
             Dialog.Visibility = Visibility.Collapsed;
             DialogBody.Content = null;
             _focusBefore?.Focus();
@@ -434,7 +436,7 @@ namespace CMOptimizer
         public async Task<bool> NeedAdmin(string action, string page)
         {
             if (Elevation.IsAdmin) return true;
-            if (await Ask("Precisa de administrador", action + " mexe em partes do sistema que o Windows protege. O CMOptimizer vai reabrir como administrador e voltar para esta página.", "Reabrir como administrador"))
+            if (await Ask("Precisa de administrador", action + " mexe em partes do sistema que o Windows protege. O Compuword Optimizer vai reabrir como administrador e voltar para esta página.", "Reabrir como administrador"))
                 Elevate(page);
             return false;
         }
@@ -445,7 +447,7 @@ namespace CMOptimizer
             KeepSize();
             AppSettings.Current.Save();
             if (Elevation.RestartAsAdmin("--pagina " + page + App.BenchFlag)) App.Current.Quit();
-            else Toast("O CMOptimizer continua no modo comum.", "info.fill", "Info");
+            else Toast("O Compuword Optimizer continua no modo comum.", "info.fill", "Info");
         }
 
         private void AdminClick(object s, RoutedEventArgs e) => Elevate(Address);
@@ -503,7 +505,7 @@ namespace CMOptimizer
             var u = AppServices.Current.Updater;
             bool admin = u.Phase == UpdatePhase.NeedsAdmin;
             UpdateBar.Visibility = (admin || u.Phase == UpdatePhase.Ready) && u.Found!.Version != _laterVersion ? Visibility.Visible : Visibility.Collapsed;
-            UpdateText.Text = $"A versão {u.Found?.Version} do CMOptimizer está pronta." + (u.Phase == UpdatePhase.Ready ? " Ela vale a partir da próxima vez que o app abrir." : "");
+            UpdateText.Text = $"A versão {u.Found?.Version} do Compuword Optimizer está pronta." + (u.Phase == UpdatePhase.Ready ? " Ela vale a partir da próxima vez que o app abrir." : "");
             UpdateButton.Content = admin ? "Atualizar" : "Reabrir agora";
             Ui.SetAdmin(UpdateButton, admin && !Elevation.IsAdmin);
         }

@@ -23,6 +23,7 @@
         </Style>
         <!-- Cartão que leva a uma página: nome e ícone em cima, o número de agora embaixo -->
         <Style x:Key="Card" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
             <Setter Property="Foreground" Value="{DynamicResource Accent}" />
             <Setter Property="Template">
