@@ -72,6 +72,12 @@ namespace CMOptimizer.Services
                     Log.Warn("Bancada: " + outcome.TicketWarning);
                 }
             }
+            else if (ticket.Trim().Length > 0)
+            {
+                // OS digitada que não é número (ex.: "OS 1234") falharia MUDA e o técnico juraria que anexou.
+                outcome.TicketWarning = $"\"{ticket.Trim()}\" não é um número de chamado: o anexo ficou só no computador. Digite só os números da OS e reenvie.";
+                Log.Warn("Bancada: " + outcome.TicketWarning);
+            }
             return outcome;
         }
 

@@ -30,7 +30,10 @@ namespace CMOptimizer.Views.Bench
         {
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
-            WindowState = WindowState.Maximized;
+            // Maximizada só depois de nascer: no ctor, o WPF maximiza no monitor primário, e o teste
+            // precisa encher o monitor onde a janela abrir (notebook com monitor da bancada plugado).
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Loaded += (_, _) => WindowState = WindowState.Maximized;
             ShowInTaskbar = false;
             Cursor = Cursors.None;
             _hint = new TextBlock

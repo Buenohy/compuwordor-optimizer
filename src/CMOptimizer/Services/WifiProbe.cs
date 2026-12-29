@@ -129,13 +129,14 @@ namespace CMOptimizer.Services
 
         /// <summary>
         /// A limpeza prometida pelo Connect(): desconecta, se a conexão atual for a do perfil temporário
-        /// deste SSID, e apaga o perfil — que carrega a senha. Perfil que já não existe não é erro;
-        /// o resto vira aviso no registro, com o SSID e nunca com a senha.
+        /// deste SSID, e apaga o perfil — que carrega a senha. Verdadeiro = o perfil não existe mais
+        /// (apagado agora, ou nunca criado); falso = ele FICOU no Windows e a tela não pode dizer
+        /// "nada ficou salvo". O aviso no registro leva o SSID e nunca a senha.
         /// </summary>
-        public static void Forget(string ssid)
+        public static bool Forget(string ssid)
         {
             // Sem interface não houve WlanSetProfile possível: não existe perfil para apagar.
-            if (!OpenFirstInterface(out var client, out var itf)) return;
+            if (!OpenFirstInterface(out var client, out var itf)) return true;
             try
             {
                 var name = TempProfileName(ssid);
@@ -145,14 +146,51 @@ namespace CMOptimizer.Services
                     if (err != 0) Log.Warn("Wi-Fi: não desconectou de \"" + ssid + "\" (" + ErrorText(err) + ")");
                 }
                 var del = WlanDeleteProfile(client, ref itf, name, IntPtr.Zero);
-                if (del != 0 && del != ErrorNotFound)
-                    Log.Warn("Wi-Fi: o perfil temporário de \"" + ssid + "\" não foi apagado (" + ErrorText(del) + ")");
+                if (del == 0 || del == ErrorNotFound) return true;
+                Log.Warn("Wi-Fi: o perfil temporário de \"" + ssid + "\" não foi apagado (" + ErrorText(del) + ")");
+                return false;
             }
             catch (Exception ex) // a limpeza roda no finally de quem chamou: não pode lançar por cima
             {
                 Log.Warn("Wi-Fi: a limpeza do perfil de \"" + ssid + "\" falhou (" + ex.Message.Trim() + ")");
+                return false;
             }
             finally { WlanCloseHandle(client, IntPtr.Zero); }
+        }
+
+        /// <summary>
+        /// Varredura de partida: apaga perfis temporários do app que sobraram de uma sessão que caiu
+        /// (queda de energia, app fechado no susto) — eles carregam senha de cliente. Silenciosa:
+        /// máquina sem rádio ou erro vira no máximo um aviso no registro.
+        /// </summary>
+        public static void CleanLeftovers()
+        {
+            if (!OpenFirstInterface(out var client, out var itf)) return;
+            var list = IntPtr.Zero;
+            try
+            {
+                if (WlanGetProfileList(client, ref itf, IntPtr.Zero, out list) != 0) return;
+                var count = Marshal.ReadInt32(list, 0); // dwNumberOfItems; os itens começam no byte 8
+                var size = Marshal.SizeOf<WLAN_PROFILE_INFO>();
+                for (var i = 0; i < count; i++)
+                {
+                    // A lista já é uma cópia em memória: apagar durante a leitura não a altera.
+                    var name = Marshal.PtrToStructure<WLAN_PROFILE_INFO>(list + 8 + i * size).strProfileName;
+                    if (!name.StartsWith(TempProfilePrefix, StringComparison.Ordinal)) continue;
+                    var del = WlanDeleteProfile(client, ref itf, name, IntPtr.Zero);
+                    if (del == 0) Log.Info("Wi-Fi: perfil temporário órfão apagado: " + name);
+                    else if (del != ErrorNotFound) Log.Warn("Wi-Fi: perfil órfão \"" + name + "\" não foi apagado (" + ErrorText(del) + ")");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Wi-Fi: a varredura de perfis órfãos falhou (" + ex.Message.Trim() + ")");
+            }
+            finally
+            {
+                if (list != IntPtr.Zero) WlanFreeMemory(list);
+                WlanCloseHandle(client, IntPtr.Zero);
+            }
         }
 
         // ---------- mapeadores puros, para a tela e os testes ----------
@@ -200,7 +238,9 @@ namespace CMOptimizer.Services
         }
 
         /// <summary>O nome do perfil descartável: o prefixo diz de quem ele é e o que o Forget() procura.</summary>
-        internal static string TempProfileName(string ssid) => "CMOptimizer temporario: " + ssid;
+        internal static string TempProfileName(string ssid) => TempProfilePrefix + ssid;
+
+        private const string TempProfilePrefix = "CMOptimizer temporario: ";
 
         // ---------- conversa com o wlanapi ----------
 
@@ -509,5 +549,15 @@ namespace CMOptimizer.Services
 
         [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)]
         private static extern uint WlanDeleteProfile(IntPtr clientHandle, ref Guid interfaceGuid, string profileName, IntPtr reserved);
+
+        [DllImport("wlanapi.dll")]
+        private static extern uint WlanGetProfileList(IntPtr clientHandle, ref Guid interfaceGuid, IntPtr reserved, out IntPtr profileList);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct WLAN_PROFILE_INFO
+        {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string strProfileName;
+            public uint dwFlags;
+        }
     }
 }

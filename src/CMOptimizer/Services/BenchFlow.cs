@@ -41,6 +41,10 @@ namespace CMOptimizer.Services
         public const string Logs = "logs";
 
         private readonly string? _file;
+        // Etapas que ESTE PC não tem (ex.: "notebook" num desktop): guardadas e devolvidas ao arquivo,
+        // para abrir o kit em outra máquina não apagar o que foi feito na original.
+        private readonly Dictionary<string, int> _foreignStates = new();
+        private readonly Dictionary<string, string> _foreignErrors = new();
 
         public IReadOnlyList<BenchStep> Steps { get; }
 
@@ -97,6 +101,8 @@ namespace CMOptimizer.Services
         {
             StartedAt = DateTime.Now;
             foreach (var s in Steps) { s.State = BenchState.Pending; s.Error = ""; }
+            _foreignStates.Clear();
+            _foreignErrors.Clear();
             Save();
             foreach (var s in Steps) Changed?.Invoke(s);
         }
@@ -112,13 +118,23 @@ namespace CMOptimizer.Services
 
         private void Restore(BenchFlowRecord saved)
         {
-            // Tolerante com o arquivo: etapa desconhecida é ignorada e valor estranho vira pendente.
+            // Tolerante com o arquivo: etapa desconhecida é preservada à parte e valor estranho vira pendente.
             if (DateTime.TryParse(saved.Started, null, System.Globalization.DateTimeStyles.RoundtripKind, out var when)) StartedAt = when;
             foreach (var s in Steps)
             {
                 if (saved.States != null && saved.States.TryGetValue(s.Id, out var state) && Enum.IsDefined(typeof(BenchState), state)) s.State = (BenchState)state;
                 if (s.State == BenchState.Error && saved.Errors != null && saved.Errors.TryGetValue(s.Id, out var reason)) s.Error = reason ?? "";
+                // Processo novo não roda nada: etapa gravada como "executando" foi interrompida no desligamento.
+                if (s.State == BenchState.Running)
+                {
+                    s.State = BenchState.Error;
+                    s.Error = "Interrompida: o app fechou no meio desta etapa. Rode de novo.";
+                }
             }
+            if (saved.States != null)
+                foreach (var kv in saved.States) if (IndexOf(kv.Key) < 0) _foreignStates[kv.Key] = kv.Value;
+            if (saved.Errors != null)
+                foreach (var kv in saved.Errors) if (IndexOf(kv.Key) < 0) _foreignErrors[kv.Key] = kv.Value ?? "";
         }
 
         private void Save()
@@ -130,6 +146,8 @@ namespace CMOptimizer.Services
                 States = Steps.ToDictionary(s => s.Id, s => (int)s.State),
                 Errors = Steps.Where(s => s.Error.Length > 0).ToDictionary(s => s.Id, s => s.Error)
             };
+            foreach (var kv in _foreignStates) record.States[kv.Key] = kv.Value;
+            foreach (var kv in _foreignErrors) record.Errors[kv.Key] = kv.Value;
             try { Json.Save(_file, record); }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Log.Warn("Quadro da bancada não gravado: " + ex.Message); }
         }

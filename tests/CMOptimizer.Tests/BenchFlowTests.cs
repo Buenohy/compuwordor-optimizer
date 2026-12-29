@@ -86,7 +86,9 @@ namespace CMOptimizer.Tests
 
             var again = new BenchFlow(file);
             Assert.That(again[BenchFlow.Winget].State, Is.EqualTo(BenchState.Done));
-            Assert.That(again[BenchFlow.Agent].State, Is.EqualTo(BenchState.Running));
+            // O processo novo não está rodando nada: etapa gravada "executando" foi interrompida.
+            Assert.That(again[BenchFlow.Agent].State, Is.EqualTo(BenchState.Error), "laranja gravado volta vermelho: o app fechou no meio");
+            Assert.That(again[BenchFlow.Agent].Error, Does.Contain("Interrompida"));
             Assert.That(again[BenchFlow.Run].State, Is.EqualTo(BenchState.Error));
             Assert.That(again[BenchFlow.Run].Error, Is.EqualTo("Disco com setor pendente: estresse pulado."));
             Assert.That(again[BenchFlow.Server].State, Is.EqualTo(BenchState.Pending));

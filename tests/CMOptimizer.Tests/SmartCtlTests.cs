@@ -77,8 +77,22 @@ namespace CMOptimizer.Tests
                 Is.EqualTo(812), "sem o 4, valem os ciclos de energia do 12");
             Assert.That(SmartCtl.Parse(Sata(@"{'id':4,'value':100,'raw':{'value':0}},{'id':12,'value':99,'raw':{'value':812}}"))!.StartStop,
                 Is.EqualTo(812), "atributo 4 zerado não conta");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':4,'value':100,'raw':{'value':999999999999}},{'id':12,'value':99,'raw':{'value':812}}"))!.StartStop,
+                Is.EqualTo(812), "atributo 4 com lixo de firmware não anula o 12 bom");
             Assert.That(SmartCtl.Parse(Sata(@"{'id':9,'value':90,'raw':{'value':12345}}"))!.StartStop,
                 Is.Null, "sem o 4 e sem o 12, fica sem o dado");
+        }
+
+        [Test]
+        public void Gravacao_total_respeita_a_unidade_que_o_nome_do_atributo_241_declara()
+        {
+            string Sata(string attr) => J(@"{'device':{'protocol':'ATA'},'model_name':'X','ata_smart_attributes':{'table':[" + attr + "]}}");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':241,'name':'Total_LBAs_Written','value':99,'raw':{'value':1000}}"))!.WrittenBytes,
+                Is.EqualTo(1000L * 512), "sem pista no nome, vale o clássico: setores de 512");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':241,'name':'Total_Writes_GiB','value':99,'raw':{'value':1000}}"))!.WrittenBytes,
+                Is.EqualTo(1000L << 30), "SandForce/Kingston contam em GiB — 512 subestimaria 2 milhões de vezes");
+            Assert.That(SmartCtl.Parse(Sata(@"{'id':241,'name':'Host_Writes_32MiB','value':99,'raw':{'value':1000}}"))!.WrittenBytes,
+                Is.EqualTo(1000L * (32L << 20)), "Intel conta em blocos de 32 MiB");
         }
 
         [Test]

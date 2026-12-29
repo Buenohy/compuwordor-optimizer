@@ -75,12 +75,16 @@ namespace CMOptimizer.Views.Bench
         {
             box.TextChanged += (_, _) =>
             {
-                var plain = BenchNaming.PlainLower(box.Text);
-                if (plain != box.Text)
+                var antes = box.Text;
+                var plain = BenchNaming.PlainLower(antes);
+                if (plain != antes)
                 {
                     int at = box.SelectionStart;
                     box.Text = plain; // redispara este handler já com o texto certo: keep e RefreshName rodam lá
-                    box.SelectionStart = Math.Min(at, plain.Length);
+                    // O cursor fica depois do que já foi digitado: normalizar pode mudar o TAMANHO do
+                    // prefixo (ﬁ vira 2 chars), então ele é recalculado — salvo no fim, o caso comum.
+                    box.SelectionStart = at == antes.Length ? plain.Length
+                        : Math.Min(BenchNaming.PlainLower(antes.Substring(0, at)).Length, plain.Length);
                     _status.Text = "Aqui não pode letra maiúscula nem acento (os nomes no GLPI são minúsculos): corrigido.";
                     return;
                 }
@@ -135,7 +139,11 @@ namespace CMOptimizer.Views.Bench
 
                 _status.Text = $"{_tag.Items.Count} TAGs e {_tech.Items.Count} técnicos carregados do GLPI.";
             }
-            catch (GlpiException ex) { _status.Text = ex.Message; }
+            catch (GlpiException ex)
+            {
+                _ctx.CloseIfExpired(ex);
+                _status.Text = ex.Message;
+            }
             catch (Exception ex) when (ex is not OperationCanceledException) { _status.Text = ex.GetBaseException().Message; }
         }
 
@@ -156,7 +164,11 @@ namespace CMOptimizer.Views.Bench
                 if (!sent) { Fail(note.Length > 0 ? note : "O envio do inventário falhou."); return; }
                 await RegisterInGlpi();
             }
-            catch (GlpiException ex) { Fail(ex.Message); }
+            catch (GlpiException ex)
+            {
+                _ctx.CloseIfExpired(ex);
+                Fail(ex.Message);
+            }
             catch (Exception ex) when (ex is not OperationCanceledException) { Fail(ex.GetBaseException().Message); }
         }
 

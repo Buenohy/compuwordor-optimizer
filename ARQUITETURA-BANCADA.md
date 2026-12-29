@@ -542,6 +542,45 @@ clique e **nunca gravada nem enviada**.
 - [ ] `BatteryCycleCount` nos notebooks reais (mostrar "—" quando não vier) — o código já trata nulo; conferir
       em 2 ou 3 notebooks da bancada.
 
+**Caça-bugs multi-agente (29/12, pedido do Gabriel)** — 5 agentes read-only varreram fluxo/retomada,
+corrida/envio, ficha/SMART, GLPI e hardware/janelas; 29 achados únicos, 24 corrigidos num lote só
+(+ passada de limpeza com 4 revisores). Os que mudam comportamento visível:
+
+- **Disco reprovado pelo firmware nunca mais sai "OK"**: `Verdict = "reprovado"` do smartctl agora reprova o
+  veredito da corrida (`BenchReport.Evaluate`), vira "Falhando" no campo do GLPI (`BenchFields.Health` — o
+  antigo comparava com "falhando"/"atencao", tokens que não existem) e a ficha deixa a saúde em branco quando
+  não houve leitura de verdade (RAID/ponte USB), em vez de "saudável".
+- **Retomada completa**: religar o PC recupera Ticket/Técnico do relatório gravado (antes o reenvio saía sem
+  OS, em silêncio); etapa gravada "executando" volta como erro "Interrompida: o app fechou no meio"; o quadro
+  preserva etapas de outro tipo de PC (notebook ↔ desktop) em vez de apagá-las; `Json.Save` nunca mais deixa
+  o arquivo sem versão quando o `File.Replace` falha (copia por cima em vez de apagar-e-mover).
+- **"Novo atendimento" no meio de corrida/ficha**: o resultado do PC anterior é descartado com aviso, não
+  gravado no atendimento novo (checagem de identidade dos Extras nos dois fluxos longos).
+- **Vigia de 2 h não derruba mais \\fs/GLPI no meio de backup ou corrida** (Touch() no progresso).
+- **Envio**: OS não numérica ("OS 1234") agora avisa que o anexo NÃO colou no chamado (antes falhava mudo);
+  diálogo de reenvio mostra só os 3 últimos envios quando há muitos; os 4 botões do Relatório travam juntos
+  (Do() via BenchUi.Guard, que agora restaura o estado anterior de cada botão).
+- **GLPI**: FindComputer com série e UUID vazios nem sai do app (não "casa" PC alheio); tabela vazia de
+  regras/bloco Fields vira lista vazia, não "erro 400" (helper `GetList<T>`); sessão vencida derruba a
+  guardada em todas as abas (`BenchContext.CloseIfExpired`); caret do campo pessoa/empresa recalculado pelo
+  prefixo normalizado; `PlainLower` não quebra com surrogate sem par (colagem).
+- **Ficha**: marca de RAM gravada POR SLOT (`slot=marca|...`; tirar um pente não passa a marca ao vizinho;
+  formato antigo posicional ainda é lido); atributo SMART 241 respeita a unidade do nome (GiB/32MiB/512);
+  StartStop com atributo 4 lixo cai no 12; checklist digitado persiste sem precisar de Copiar; volume que
+  some no meio da medição não derruba a ficha.
+- **Hardware/janelas**: Runner espera o processo morrer (Kill+WaitForExit) antes de o cancelador mexer nos
+  arquivos; cancelar backup só diz "parcial apagado" quando apagou; VU do microfone não lê memória liberada
+  (contador de callbacks + SpinUntil no Dispose); câmera não vaza sessão no liga-desliga rápido; Wi-Fi só
+  afirma "nada ficou salvo" quando o perfil sumiu de verdade + varredura de partida apaga perfis órfãos de
+  sessão que caiu (`WifiProbe.CleanLeftovers`); teste de tela/touchpad maximiza no monitor onde abriu, não
+  no primário; rolagem do touchpad conta rolagem simétrica (sobe-e-desce não zera); mapa de vídeo não
+  duplica handler do `DisplaySettingsChanged`.
+- **Pulados de propósito** (candidatos a onda futura): bloquear "Novo atendimento" com trabalho em andamento
+  (mudaria comportamento; os 2 fluxos críticos já têm a checagem de Extras); `BenchFields.Health` devolver
+  nulo sem evidência também no campo do GLPI (mexe no contrato do bloco); BadLogin automático dentro de
+  `GlpiSession` (SpecTab.RefreshRamBoxes e o vínculo de chamado ainda engolem 401 sem derrubar a sessão).
+- Suíte: 666 testes (6 novos/ajustados), 660 verdes + as 4 falhas ambientais de sempre.
+
 ## 17. Aba BitLocker (pedida 28/12 — desktop e notebook)
 
 Só leitura na v1: diagnóstico e avisos; nenhum comando que mude o estado do volume do cliente.

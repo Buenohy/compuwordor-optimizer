@@ -55,6 +55,17 @@ namespace CMOptimizer.Tests
         }
 
         [Test]
+        public void Veredito_reprova_quando_o_proprio_firmware_reprovou_o_smart()
+        {
+            // Disco FAILED no status geral, com os contadores que acompanhamos zerados: ainda reprova.
+            var report = Healthy();
+            report.Disks[0].Smart.Verdict = "reprovado";
+            report.Evaluate(new BenchLimits());
+            Assert.That(report.Verdict.Result, Is.EqualTo("reprovado"));
+            Assert.That(report.Verdict.Reasons.Any(m => m.Contains("firmware")), Is.True);
+        }
+
+        [Test]
         public void Veredito_atencao_com_calor_throttling_e_crc()
         {
             var report = Healthy();

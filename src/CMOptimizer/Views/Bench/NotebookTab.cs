@@ -235,13 +235,17 @@ namespace CMOptimizer.Views.Bench
             var pick = _cameras.SelectedIndex;
             if (pick < 0 || pick >= _found.Count) { _cameraOn.IsChecked = false; return; }
             var ui = _cameraView.Dispatcher;
-            _camera = await Task.Run(() => CameraPreview.Open(_found[pick].Id, ui));
-            if (_camera == null)
+            var sessao = await Task.Run(() => CameraPreview.Open(_found[pick].Id, ui));
+            if (sessao == null)
             {
                 _cameraOn.IsChecked = false;
                 _status.Text = "A câmera não abriu (em uso por outro programa?).";
                 return;
             }
+            // Desmarcou enquanto a câmera abria (ela demora): esta sessão já nasceu indesejada.
+            if (_cameraOn.IsChecked != true) { sessao.Dispose(); return; }
+            _camera?.Dispose(); // liga-desliga-liga rápido: a abertura antiga não pode vazar
+            _camera = sessao;
             _cameraView.Source = _camera.Surface;
             _cameraView.Visibility = Visibility.Visible;
         }
@@ -330,8 +334,12 @@ namespace CMOptimizer.Views.Bench
             finally
             {
                 _wifiPass.Clear();
-                await Task.Run(() => WifiProbe.Forget(chosen.Ssid));
-                if (_status.Text.StartsWith("Conectado", StringComparison.Ordinal))
+                // Só afirma "nada ficou salvo" quando o perfil (que carrega a senha) sumiu de verdade.
+                var limpo = await Task.Run(() => WifiProbe.Forget(chosen.Ssid));
+                if (!limpo)
+                    _status.Text = "Atenção: o perfil temporário NÃO foi apagado. Apague em Configurações > " +
+                        "Wi-Fi > Gerenciar redes conhecidas (nome começando com \"CMOptimizer temporario\").";
+                else if (_status.Text.StartsWith("Conectado", StringComparison.Ordinal))
                     _status.Text = "Teste feito: perfil temporário apagado, nada ficou salvo.";
             }
         }

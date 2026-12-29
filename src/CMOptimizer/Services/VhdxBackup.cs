@@ -203,10 +203,11 @@ namespace CMOptimizer.Services
             var args = "-accepteula " + string.Join(" ", letters) + " \"" + destFile + "\"";
             Log.Info("Backup: disk2vhd " + args);
             var running = Runner.Run(exe, args, null, ct);
+            // O cancelamento fica por conta do Runner: ele vê o ct, mata o disk2vhd e lança. Só sair
+            // do laço quando o processo acabou garante o arquivo solto para quem apaga o parcial.
             while (!running.IsCompleted)
             {
-                await Task.WhenAny(running, Task.Delay(2000, ct)).ConfigureAwait(false);
-                ct.ThrowIfCancellationRequested();
+                await Task.WhenAny(running, Task.Delay(2000)).ConfigureAwait(false);
                 progress?.Report((SizeOf(destFile), targetBytes));
             }
             var r = await running.ConfigureAwait(false);

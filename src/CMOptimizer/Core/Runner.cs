@@ -59,7 +59,8 @@ namespace CMOptimizer.Core
                 {
                     if (ct.IsCancellationRequested || (timeoutMs > 0 && clock.ElapsedMilliseconds > timeoutMs))
                     {
-                        try { p.Kill(); } catch { }
+                        // Espera o processo morrer de verdade: quem cancelou vai mexer nos arquivos dele em seguida.
+                        try { p.Kill(); p.WaitForExit(5000); } catch { }
                         ct.ThrowIfCancellationRequested();
                         throw new TimeoutException($"{System.IO.Path.GetFileName(exe)} demorou demais para responder.");
                     }

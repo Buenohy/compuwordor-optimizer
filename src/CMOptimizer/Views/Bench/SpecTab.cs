@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -26,7 +27,7 @@ namespace CMOptimizer.Views.Bench
         private readonly TextBox _psuWatts = new TextBox { Width = 70 };
         private readonly TextBox _psuSeal = new TextBox { Width = 120, ToolTip = "80 Plus, 80 Plus Bronze, Gold..." };
         private readonly WrapPanel _ramRow = new WrapPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
-        private readonly List<ComboBox> _ramBoxes = new List<ComboBox>();
+        private readonly List<(string Slot, ComboBox Box)> _ramBoxes = new List<(string, ComboBox)>();
         private readonly Button _build = new Button { Content = "Montar a ficha" };
         private readonly Button _copy = new Button { Content = "Copiar ficha", Margin = new Thickness(8, 0, 0, 0), IsEnabled = false };
         private readonly Button _copyList = new Button { Content = "Copiar checklist", Margin = new Thickness(8, 0, 0, 0), Visibility = Visibility.Collapsed };
@@ -133,6 +134,13 @@ namespace CMOptimizer.Views.Bench
                     return (d, b, tables);
                 });
 
+                // "Novo atendimento" no meio da coleta troca os Extras: esta ficha é do PC anterior
+                // e gravá-la contaminaria o atendimento novo.
+                if (!ReferenceEquals(x, _ctx.Extras))
+                {
+                    _status.Text = "O atendimento mudou durante a coleta: esta ficha foi descartada. Monte de novo.";
+                    return;
+                }
                 _sheet.Text = SpecSheet.Text(data);
                 _sheet.Visibility = Visibility.Visible;
                 _copy.IsEnabled = true;
@@ -209,14 +217,36 @@ namespace CMOptimizer.Views.Bench
             return full.Length > 0 ? full.ToString() : null;
         }
 
-        /// <summary>A marca que o técnico escolheu para cada pente vence a do SMBIOS (que muitas vezes vem vazia).</summary>
+        /// <summary>
+        /// A marca que o técnico escolheu para cada pente vence a do SMBIOS (que muitas vezes vem vazia).
+        /// Formato novo "slot=marca|...": casa pelo slot, então tirar um pente não passa a marca dele
+        /// para o vizinho. Sem "=", é o formato antigo posicional (extras de versões anteriores).
+        /// </summary>
         internal static void ApplyRamMakers(SpecData d, string? kept)
         {
             if (kept == null) return;
-            var makers = kept.Split('|');
-            for (int i = 0; i < d.Ram.Count && i < makers.Length; i++)
-                if (makers[i].Trim() is { Length: > 0 } m) d.Ram[i].Maker = m;
+            var parts = kept.Split('|');
+            if (kept.IndexOf('=') < 0)
+            {
+                for (int i = 0; i < d.Ram.Count && i < parts.Length; i++)
+                    if (parts[i].Trim() is { Length: > 0 } m) d.Ram[i].Maker = m;
+                return;
+            }
+            foreach (var part in parts)
+            {
+                int eq = part.IndexOf('=');
+                if (eq <= 0) continue;
+                var slot = part.Substring(0, eq).Trim();
+                var maker = part.Substring(eq + 1).Trim();
+                if (maker.Length == 0) continue;
+                for (int i = 0; i < d.Ram.Count; i++)
+                    if (SlotKey(d.Ram[i].Slot, i).Same(slot)) { d.Ram[i].Maker = maker; break; }
+            }
         }
+
+        /// <summary>A chave de um pente: o slot do SMBIOS; placa que não nomeia slots cai na posição.</summary>
+        internal static string SlotKey(string slot, int index) =>
+            slot.Trim() is { Length: > 0 } s ? s : "#" + (index + 1);
 
         /// <summary>Um campo de marca por pente, com as marcas que o GLPI já conhece na lista (sessão aberta).</summary>
         private async Task RefreshRamBoxes(SpecData d)
@@ -232,14 +262,17 @@ namespace CMOptimizer.Views.Bench
             {
                 var box = new ComboBox { IsEditable = true, Width = 140, Text = d.Ram[i].Maker };
                 if (_ctx.MakerCatalog is { Count: > 0 } makers) box.ItemsSource = makers;
-                _ramBoxes.Add(box);
+                _ramBoxes.Add((SlotKey(d.Ram[i].Slot, i), box));
                 _ramRow.Children.Add(BenchUi.Field($"Pente {i + 1} ({d.Ram[i].Slot.Or("slot ?")}) — marca", box));
             }
             _ramRow.Visibility = d.Ram.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>A mesma régua do campo "Disco estado" do GLPI: ficha e bloco nunca discordam do mesmo disco.</summary>
-        private static string Health(SmartData? sd) => sd == null ? "" :
+        private static string Health(SmartData? sd) =>
+            // Sem leitura de verdade (smartctl não alcançou o disco: RAID, ponte USB) não dá para
+            // chamar de "saudável" — contadores zerados ali são ausência de dado, não saúde.
+            sd == null || (sd.Smart.Verdict == "desconhecido" && sd.Attrs == null && sd.NvmeLog == null) ? "" :
             BenchFields.Health(new BenchDisk { Smart = sd.Smart, SelfTest = sd.SelfTest ?? "", MaxTemp = sd.Temp }, new BenchLimits()) switch
             {
                 "Falhando" => "falhando",
@@ -250,9 +283,18 @@ namespace CMOptimizer.Views.Bench
         /// <summary>Usado e livre somando os volumes com letra do disco. Sem MSFT_Partition (Win7), fica em branco.</summary>
         private static (long? Used, long? Free) VolumeSpace(int disk)
         {
-            var volumes = BenchProbe.DiskVolumes(disk);
-            if (volumes.Count == 0) return (null, null);
-            return (volumes.Sum(v => v.TotalSize - v.TotalFreeSpace), volumes.Sum(v => v.TotalFreeSpace));
+            try
+            {
+                var volumes = BenchProbe.DiskVolumes(disk);
+                if (volumes.Count == 0) return (null, null);
+                return (volumes.Sum(v => v.TotalSize - v.TotalFreeSpace), volumes.Sum(v => v.TotalFreeSpace));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Volume que sumiu entre enumerar e medir (pendrive tirado) não pode derrubar a ficha inteira.
+                Log.Warn($"Ficha: espaço do disco {disk} não medido: {ex.Message}");
+                return (null, null);
+            }
         }
 
         private void CopySheet()
@@ -278,8 +320,11 @@ namespace CMOptimizer.Views.Bench
             _ctx.Extras.PsuModel = OrNull(_psuModel.Text);
             _ctx.Extras.PsuWatts = OrNull(_psuWatts.Text);
             _ctx.Extras.PsuSeal = OrNull(_psuSeal.Text);
+            // O checklist digitado persiste mesmo sem clicar em Copiar (religar o PC não o perde).
+            if (_checklist.Text.Trim().Length > 0) _ctx.Extras.NotebookText = _checklist.Text;
             if (_ramBoxes.Count > 0)
-                _ctx.Extras.RamMakers = OrNull(string.Join("|", _ramBoxes.Select(b => b.Text.Trim())).TrimEnd('|'));
+                _ctx.Extras.RamMakers = OrNull(string.Join("|", _ramBoxes
+                    .Where(p => p.Box.Text.Trim().Length > 0).Select(p => p.Slot + "=" + p.Box.Text.Trim())));
             _ctx.KeepExtras();
         }
     }

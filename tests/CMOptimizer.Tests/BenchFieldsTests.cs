@@ -91,6 +91,8 @@ namespace CMOptimizer.Tests
             Assert.That(BenchFields.Health(new BenchDisk { Smart = new BenchSmart { Reallocated = 7 } }, limits), Is.EqualTo("Atenção"));
             Assert.That(BenchFields.Health(new BenchDisk { Smart = new BenchSmart { Reallocated = 50 } }, limits), Is.EqualTo("Falhando"));
             Assert.That(BenchFields.Health(new BenchDisk { SelfTest = "falhou", Smart = new BenchSmart() }, limits), Is.EqualTo("Falhando"));
+            Assert.That(BenchFields.Health(new BenchDisk { Smart = new BenchSmart { Verdict = "reprovado" } }, limits),
+                Is.EqualTo("Falhando"), "firmware que reprova o SMART nunca pode sair OK, mesmo com contadores zerados");
             Assert.That(BenchFields.Health(new BenchDisk { SurfaceUnreadable = 1, Smart = new BenchSmart() }, limits), Is.EqualTo("Falhando"));
         }
 

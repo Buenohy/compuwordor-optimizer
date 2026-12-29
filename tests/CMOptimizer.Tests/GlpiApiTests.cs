@@ -80,6 +80,16 @@ namespace CMOptimizer.Tests
         }
 
         [Test]
+        public void Busca_sem_serie_e_sem_uuid_nem_sai_do_app()
+        {
+            // VM sem SMBIOS preenchido: a busca vazia traria a frota inteira e poderia "casar" PC alheio.
+            using var s = Glpi((path, body) => (200, J("{'totalcount':0,'count':0,'data':[]}")));
+            using var g = Open(s);
+            Assert.That(Run(g.FindComputer("  ", "")), Is.Null);
+            Assert.That(s.Requests, Has.Count.EqualTo(1), "só o initSession: nenhuma busca foi feita");
+        }
+
+        [Test]
         public void Renomear_e_tecnico_vao_juntos_num_PUT_com_input()
         {
             using var s = Glpi((path, body) => (200, J("[{'7':true,'message':''}]")));

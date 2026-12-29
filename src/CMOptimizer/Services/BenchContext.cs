@@ -61,6 +61,14 @@ namespace CMOptimizer.Services
             EntryReport = LoadReport(BenchReport.PhaseIn);
             ExitReport = LoadReport(BenchReport.PhaseOut);
             Extras = Json.Load<BenchExtras>(Path.Combine(Folder, "extras.json")) ?? new BenchExtras();
+            // Retomada (religar o PC, elevação): o chamado e o técnico vivem no relatório gravado;
+            // sem reaproveitá-los, o envio sairia sem OS e sem vínculo no chamado, em silêncio.
+            if ((ExitReport ?? EntryReport) is { } kept)
+            {
+                Ticket = kept.Ticket;
+                if (kept.TechnicianGlpiId > 0)
+                    Technician = new GlpiUser { Id = kept.TechnicianGlpiId, Name = kept.Technician };
+            }
             if (watch)
             {
                 try { _removableKit = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder)) ?? "C:\\").DriveType == DriveType.Removable; }
@@ -87,6 +95,12 @@ namespace CMOptimizer.Services
             GlpiOpen?.Dispose();
             GlpiOpen = null;
             MakerCatalog = null;
+        }
+
+        /// <summary>Sessão vencida: derruba a guardada para o próximo clique pedir a credencial de novo.</summary>
+        public void CloseIfExpired(GlpiException ex)
+        {
+            if (ex.Problem == GlpiProblem.BadLogin) CloseGlpi();
         }
 
         /// <summary>A aba do servidor entrega a conexão nova; a antiga, se havia, cai antes.</summary>

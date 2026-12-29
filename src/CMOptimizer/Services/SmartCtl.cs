@@ -116,9 +116,13 @@ namespace CMOptimizer.Services
                 if (d.Hours == null && Raw(9) is > 0 and < 1_000_000 and var hours) d.Hours = (int)hours;
                 // O valor bruto do atributo 194 traz a temperatura no byte baixo (o resto é mínima/máxima).
                 if (d.Temp == null && (Raw(194) & 0xFF) is > 0 and < 125 and var temp) d.Temp = temp;
-                // 241 costuma ser LBAs gravados (setores de 512); alguns fabricantes usam outra unidade, daí "aprox.".
-                if (Raw(241) is > 0 and < long.MaxValue / 512 and var written) { d.WrittenBytes = written * 512; d.WrittenApprox = true; }
-                d.StartStop = Starts(Raw(4) is > 0 and var ss ? ss : Raw(12));
+                // 241 costuma ser LBAs gravados (setores de 512), mas Intel conta em blocos de 32 MiB e
+                // SandForce/Kingston em GiB — e o NOME do atributo diz qual é; daí o "aprox." continuar.
+                var name241 = table.FirstOrDefault(a => a.Id == 241)?.Name;
+                long unit = name241.Has("32MiB") ? 32L << 20 : name241.Has("GiB") ? 1L << 30 : 512;
+                if (Raw(241) is > 0 and var written && written < long.MaxValue / unit) { d.WrittenBytes = written * unit; d.WrittenApprox = true; }
+                // 4 com lixo de firmware (fora de 1..100 M) não pode anular o 12 bom.
+                d.StartStop = Starts(Raw(4)) ?? Starts(Raw(12));
                 if (d.Kind == "SSD" && (Norm(231) ?? Norm(202) ?? Norm(177)) is { } left and >= 0 and <= 100)
                     s.LifeUsedPct = 100 - (int)left;
             }

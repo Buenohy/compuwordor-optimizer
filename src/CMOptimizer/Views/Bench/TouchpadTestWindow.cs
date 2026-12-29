@@ -16,20 +16,23 @@ namespace CMOptimizer.Views.Bench
     {
         private readonly Canvas _canvas = new Canvas { Background = Brushes.Black };
         private readonly TextBlock _board;
-        private int _left, _right, _doubles, _wheel;
+        private int _left, _right, _doubles;
+        private bool _rolou;
         private bool _dragged;
         private Point _last;
         private bool _hasLast;
 
         public string Result =>
             $"{_left}× esquerdo, {_right}× direito, {_doubles}× duplo, " +
-            (_dragged ? "arrastou" : "não arrastou") + ", rolagem " + (_wheel != 0 ? "OK" : "não vista");
+            (_dragged ? "arrastou" : "não arrastou") + ", rolagem " + (_rolou ? "OK" : "não vista");
 
         public TouchpadTestWindow()
         {
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
-            WindowState = WindowState.Maximized;
+            // Maximizada só depois de nascer, no monitor onde a janela abriu (não no primário).
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Loaded += (_, _) => WindowState = WindowState.Maximized;
             ShowInTaskbar = false;
             _board = new TextBlock
             {
@@ -50,7 +53,8 @@ namespace CMOptimizer.Views.Bench
                 if (e.ChangedButton == MouseButton.Right) _right++;
                 Paint();
             };
-            MouseWheel += (_, e) => { _wheel += e.Delta; Paint(); };
+            // Soma de deltas se cancela em rolagens simétricas (sobe-e-desce = 0): basta ter rolado uma vez.
+            MouseWheel += (_, e) => { if (e.Delta != 0) _rolou = true; Paint(); };
             KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         }
 

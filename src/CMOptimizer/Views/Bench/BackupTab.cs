@@ -136,6 +136,8 @@ namespace CMOptimizer.Views.Bench
             {
                 var progress = new Progress<(long Done, long Target)>(p =>
                 {
+                    // Backup longo = técnico presente: o vigia de 2 h não pode derrubar o \\fs no meio da cópia.
+                    _ctx.Touch();
                     _bar.Value = p.Target > 0 ? Math.Min(100, 100d * p.Done / p.Target) : 0;
                     _status.Text = $"Copiando a quente: {Fmt.Bytes(p.Done)} de ~{Fmt.Bytes(p.Target)}... pode demorar.";
                 });
@@ -156,9 +158,17 @@ namespace CMOptimizer.Views.Bench
             }
             catch (OperationCanceledException)
             {
-                TryDeletePartial(dest);
-                _ctx.Flow.Fail(BenchFlow.Backup, "Backup cancelado pelo técnico; o arquivo parcial foi apagado.");
-                _status.Text = "Cancelado. O arquivo parcial foi apagado do servidor.";
+                // A tela só afirma "apagado" quando apagou: parcial preso no servidor enganaria o técnico.
+                if (TryDeletePartial(dest))
+                {
+                    _ctx.Flow.Fail(BenchFlow.Backup, "Backup cancelado pelo técnico; o arquivo parcial foi apagado.");
+                    _status.Text = "Cancelado. O arquivo parcial foi apagado do servidor.";
+                }
+                else
+                {
+                    _ctx.Flow.Fail(BenchFlow.Backup, "Backup cancelado; o arquivo parcial FICOU no destino.");
+                    _status.Text = "Cancelado, mas o arquivo parcial FICOU no destino (" + dest + "): apague à mão.";
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -173,12 +183,17 @@ namespace CMOptimizer.Views.Bench
             }
         }
 
-        private static void TryDeletePartial(string file)
+        private static bool TryDeletePartial(string file)
         {
-            try { if (File.Exists(file)) File.Delete(file); }
+            try
+            {
+                if (File.Exists(file)) File.Delete(file);
+                return true;
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Log.Warn("Backup: o arquivo parcial ficou no destino: " + ex.Message);
+                return false;
             }
         }
     }

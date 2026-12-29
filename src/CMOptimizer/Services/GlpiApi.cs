@@ -147,6 +147,9 @@ namespace CMOptimizer.Services
         /// </summary>
         public async Task<GlpiComputer?> FindComputer(string serial, string uuid, CancellationToken ct = default)
         {
+            // Sem série e sem UUID não há o que casar: a busca vazia devolveria a frota inteira e o
+            // filtro podia "achar" um computador alheio. Melhor nenhum do que o errado.
+            if (serial.Trim().Length == 0 && uuid.Trim().Length == 0) return null;
             var path = "search/Computer?is_deleted=0&range=0-49" +
                 Criterion(0, ComputerSerial, serial) + Criterion(1, ComputerUuid, uuid) +
                 Display(ComputerId, ComputerName, ComputerSerial, ComputerUuid);
@@ -216,12 +219,12 @@ namespace CMOptimizer.Services
         /// </summary>
         public async Task<List<TagRoute>> TagRoutes(CancellationToken ct = default)
         {
-            var rules = Json.Read<List<RuleRow>>(await Get("RuleImportEntity?range=0-199", ct).ConfigureAwait(false)) ?? new List<RuleRow>();
+            var rules = await GetList<RuleRow>("RuleImportEntity?range=0-199", ct).ConfigureAwait(false);
             // O GLPI 11 nega o caminho RuleImportEntity/{id}/RuleCriteria até para o super-admin; a leitura
             // que funciona é a lista plana de critérios e ações de todas as regras (pede "config" leitura,
             // que o perfil Bancada tem), juntando por rules_id aqui.
-            var allCriteria = Json.Read<List<CriterionRow>>(await Get("RuleCriteria?range=0-1999", ct).ConfigureAwait(false)) ?? new();
-            var allActions = Json.Read<List<ActionRow>>(await Get("RuleAction?range=0-1999", ct).ConfigureAwait(false)) ?? new();
+            var allCriteria = await GetList<CriterionRow>("RuleCriteria?range=0-1999", ct).ConfigureAwait(false);
+            var allActions = await GetList<ActionRow>("RuleAction?range=0-1999", ct).ConfigureAwait(false);
             var entities = new Dictionary<int, string>();
             var routes = new List<TagRoute>();
             foreach (var rule in rules.Where(r => r.Active == 1).OrderBy(r => r.Ranking))
@@ -263,7 +266,9 @@ namespace CMOptimizer.Services
         /// <param name="container">O nome do bloco no plugin Fields, por exemplo "bancada".</param>
         public async Task SaveFields(string container, int computerId, IEnumerable<KeyValuePair<string, object?>> values, CancellationToken ct = default)
         {
-            var containers = Json.Read<List<ContainerRow>>(await Get("PluginFieldsContainer?range=0-199", ct).ConfigureAwait(false)) ?? new List<ContainerRow>();
+            // Plugin instalado sem bloco nenhum = lista vazia: a mensagem certa é a de criar o bloco,
+            // não um "erro 400" genérico.
+            var containers = await GetList<ContainerRow>("PluginFieldsContainer?range=0-199", ct).ConfigureAwait(false);
             var block = containers.FirstOrDefault(c => container.Equals(c.Name, StringComparison.OrdinalIgnoreCase))
                 ?? throw new GlpiException(GlpiProblem.NotFound, $"O GLPI está sem o bloco \"{container}\" do plugin Fields. Crie o bloco antes de enviar.");
             var data = new List<KeyValuePair<string, object?>>
@@ -332,6 +337,10 @@ namespace CMOptimizer.Services
             if (code is < 200 or > 299) throw Mapped(path, code, text);
             return text;
         }
+
+        /// <summary>Uma lista inteira numa página só, onde tabela vazia é lista vazia (nunca "erro 400").</summary>
+        private async Task<List<T>> GetList<T>(string path, CancellationToken ct) =>
+            (await GetPage(path, ct).ConfigureAwait(false) is { } text ? Json.Read<List<T>>(text) : null) ?? new List<T>();
 
         private Task<string> Send(HttpMethod method, string path, string json, CancellationToken ct) =>
             Exchange(new HttpRequestMessage(method, Url(_server, path))

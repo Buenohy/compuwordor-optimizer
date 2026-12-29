@@ -40,7 +40,10 @@ namespace CMOptimizer.Core
                 try { File.Replace(tmp, path, null); return; }
                 catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException)
                 {
-                    File.Delete(path);
+                    // Copiar por cima, nunca apagar-e-mover: se o tmp estiver preso (antivírus), o destino continua existindo.
+                    File.Copy(tmp, path, true);
+                    try { File.Delete(tmp); } catch (IOException) { }
+                    return;
                 }
             }
             File.Move(tmp, path);

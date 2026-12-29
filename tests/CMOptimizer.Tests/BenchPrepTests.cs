@@ -104,6 +104,24 @@ namespace CMOptimizer.Tests
             Assert.That(d.Ram[0].Maker, Is.EqualTo("Kingston"), "sem escolha guardada, nada muda");
         }
 
+        [Test]
+        public void Marca_guardada_por_slot_nao_escorrega_quando_um_pente_sai()
+        {
+            // Gravado com 2 pentes: ChannelA=Kingston, ChannelB=Crucial. O da A saiu para teste.
+            var d = new SpecData();
+            d.Ram.Add(new SpecRam { Slot = "ChannelB-DIMM0", Maker = "" });
+            SpecTab.ApplyRamMakers(d, "ChannelA-DIMM0=Kingston|ChannelB-DIMM0=Crucial");
+            Assert.That(d.Ram[0].Maker, Is.EqualTo("Crucial"), "a marca segue o slot, não a posição na lista");
+
+            // Placa que não nomeia slots: a chave sintética #n casa pela posição.
+            var semNome = new SpecData();
+            semNome.Ram.Add(new SpecRam { Slot = "", Maker = "" });
+            semNome.Ram.Add(new SpecRam { Slot = "", Maker = "" });
+            SpecTab.ApplyRamMakers(semNome, "#2=Smart");
+            Assert.That(semNome.Ram[0].Maker, Is.EqualTo(""));
+            Assert.That(semNome.Ram[1].Maker, Is.EqualTo("Smart"));
+        }
+
         // ---------- pessoa e empresa entram minúsculas e sem acento ----------
 
         [Test]

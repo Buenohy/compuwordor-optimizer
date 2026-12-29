@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
@@ -115,11 +116,16 @@ namespace CMOptimizer.Views.Bench
                 return;
             }
             // Religar o PC não perde o atendimento; o que pede cuidado é reenviar sem querer.
-            if (_ctx.Extras.SendLog is { Count: > 0 } sent && App.Current.Shell is { } shell &&
-                !await shell.Ask("Enviar de novo?",
-                    "Este atendimento já foi enviado:\n• " + string.Join("\n• ", sent) +
-                    "\n\nEnviar de novo atualiza os campos por cima e cria OUTRO anexo, com a fase e a hora no nome — o histórico fica todo no GLPI.",
-                    "Enviar de novo")) return;
+            if (_ctx.Extras.SendLog is { Count: > 0 } sent && App.Current.Shell is { } shell)
+            {
+                // Atendimento com muitos reenvios: só os últimos, senão o diálogo estoura a tela.
+                int hidden = sent.Count > 4 ? sent.Count - 3 : 0;
+                var head = hidden == 0 ? "" : "… e mais " + hidden + " antes (todos anexados no GLPI)\n• ";
+                if (!await shell.Ask("Enviar de novo?",
+                        "Este atendimento já foi enviado:\n• " + head + string.Join("\n• ", sent.Skip(hidden)) +
+                        "\n\nEnviar de novo atualiza os campos por cima e cria OUTRO anexo, com a fase e a hora no nome — o histórico fica todo no GLPI.",
+                        "Enviar de novo")) return;
+            }
             _ctx.Flow.Start(BenchFlow.Report);
             try
             {
@@ -145,8 +151,7 @@ namespace CMOptimizer.Views.Bench
             }
             catch (GlpiException ex)
             {
-                // Sessão vencida: derruba a guardada para o próximo clique pedir a credencial de novo.
-                if (ex.Problem == GlpiProblem.BadLogin) _ctx.CloseGlpi();
+                _ctx.CloseIfExpired(ex);
                 _ctx.Flow.Fail(BenchFlow.Report, ex.Message);
                 Warn(ex.Message);
             }
@@ -219,9 +224,10 @@ namespace CMOptimizer.Views.Bench
 
         // A aba não é uma página (PageBase): os mesmos confortos, em miniatura.
 
-        private static async Task Do(Button button, Func<Task> work)
+        // As quatro ações mexem no mesmo atendimento: travam juntas no Guard (o clicado é a trava),
+        // senão "Concluir" no meio do envio derruba a sessão do GLPI com o anexo subindo.
+        private Task Do(Button button, Func<Task> work) => BenchUi.Guard(async () =>
         {
-            button.IsEnabled = false;
             try { await work(); }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -229,8 +235,7 @@ namespace CMOptimizer.Views.Bench
                 Log.Error("Bancada: aba Relatório", ex);
                 Warn(ex.GetBaseException().Message);
             }
-            finally { button.IsEnabled = true; }
-        }
+        }, button, _view, _send, _finish, _wipe);
 
         private static void Toast(string text) => App.Current.Shell?.Toast(text);
         private static void Warn(string text) => App.Current.Shell?.Toast(text, "warning.fill", "Attention");

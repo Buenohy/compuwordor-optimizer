@@ -35,6 +35,9 @@ namespace CMOptimizer.Views
                             notebook: PcInfo.Read(AppServices.Current).IsLaptop),
                         folder, Path.Combine(AppContext.BaseDirectory, "ferramentas-bancada"))
                     { GlpiOpener = GlpiLogin.Ask };
+                    // Sessão anterior que caiu no susto pode ter deixado perfil Wi-Fi com senha de
+                    // cliente no Windows: a varredura apaga os do app. Fora da UI; falha vira aviso.
+                    System.Threading.Tasks.Task.Run(WifiProbe.CleanLeftovers);
                 }
                 return _context;
             }

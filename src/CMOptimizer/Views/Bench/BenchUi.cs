@@ -51,13 +51,22 @@ namespace CMOptimizer.Views.Bench
             return t;
         }
 
-        /// <summary>Roda o trabalho com os botões travados; o primeiro deles serve de trava contra clique duplo.</summary>
+        /// <summary>
+        /// Roda o trabalho com os botões travados; o primeiro deles serve de trava contra clique duplo.
+        /// Ao soltar, cada botão volta ao estado em que estava: um que a aba mantinha desabilitado
+        /// (ex.: Copiar antes de haver ficha) não pode ser armado por engano.
+        /// </summary>
         public static async Task Guard(Func<Task> work, params Control[] busy)
         {
             if (busy.Length == 0 || !busy[0].IsEnabled) return;
+            var antes = Array.ConvertAll(busy, b => b.IsEnabled);
             foreach (var b in busy) b.IsEnabled = false;
             try { await work(); }
-            finally { foreach (var b in busy) b.IsEnabled = true; }
+            finally
+            {
+                // O |= preserva quem o trabalho habilitou de propósito (ex.: Copiar após montar a ficha).
+                for (int i = 0; i < busy.Length; i++) busy[i].IsEnabled |= antes[i];
+            }
         }
     }
 }

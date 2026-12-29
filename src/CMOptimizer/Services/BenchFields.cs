@@ -63,9 +63,11 @@ namespace CMOptimizer.Services
         /// <summary>"OK", "Atenção" ou "Falhando", pelos mesmos sinais que reprovam ou chamam atenção no veredito.</summary>
         internal static string Health(BenchDisk d, BenchLimits limits)
         {
+            // O veredito do firmware é "reprovado" (SmartCtl.Parse): um disco FAILED nunca pode sair "OK",
+            // mesmo com os contadores rastreados zerados (falha em atributo que não acompanhamos).
             if (d.Smart.Pending > 0 || d.Smart.Uncorrectable > 0 || d.Smart.Reallocated >= limits.ReallocatedFail ||
-                (d.SurfaceUnreadable ?? 0) > 0 || d.SelfTest.Same("falhou") || d.Smart.Verdict.Same("falhando")) return "Falhando";
-            if (d.Smart.Reallocated > 0 || d.Smart.Crc > 0 || (d.SurfaceSlow ?? 0) > 0 || d.Smart.Verdict.Same("atencao") ||
+                (d.SurfaceUnreadable ?? 0) > 0 || d.SelfTest.Same("falhou") || d.Smart.Verdict.Same("reprovado")) return "Falhando";
+            if (d.Smart.Reallocated > 0 || d.Smart.Crc > 0 || (d.SurfaceSlow ?? 0) > 0 ||
                 (d.Smart.LifeUsedPct is { } life && life >= limits.LifeUsedAttention) ||
                 (d.MaxTemp is { } t && t >= limits.DiskTempAttention)) return "Atenção";
             return "OK";

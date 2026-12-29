@@ -263,6 +263,8 @@ namespace CMOptimizer.Views.Bench
                 _videoRows.Children.Add(row);
                 _videoMap[(o.AdapterId, o.TargetId)] = (o, row, o.Active);
             }
+            // Dois cliques em Iniciar não podem assinar duas vezes (o evento é estático: vazaria o handler).
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
             _videoTimer.Start();
             _videoStop.IsEnabled = true;

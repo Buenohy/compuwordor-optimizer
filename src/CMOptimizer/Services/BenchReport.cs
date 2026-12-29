@@ -59,6 +59,7 @@ namespace CMOptimizer.Services
             foreach (var d in Disks)
             {
                 string name = d.Model.Or("disco");
+                if (d.Smart.Verdict.Same("reprovado")) Fail($"{name}: o próprio firmware reprovou o SMART (status FAILED)");
                 if (d.Smart.Pending > 0) Fail($"{name}: {d.Smart.Pending} setores pendentes no SMART (fazer backup primeiro)");
                 if (d.Smart.Uncorrectable > 0) Fail($"{name}: {d.Smart.Uncorrectable} setores incorrigíveis no SMART");
                 if (d.Smart.Reallocated >= limits.ReallocatedFail) Fail($"{name}: {d.Smart.Reallocated} setores realocados");

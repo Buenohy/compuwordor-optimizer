@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Media;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CMOptimizer.Core;
 
 namespace CMOptimizer.Services
@@ -506,6 +507,7 @@ namespace CMOptimizer.Services
         private readonly short[] _samples = new short[BufferBytes / 2];
         private IntPtr _handle;
         private volatile bool _closing;
+        private int _inCallback; // quantos OnWave estão executando agora: o Dispose espera zerar antes do FreeHGlobal
         private volatile float _level;
 
         private MicMeter() => _callback = OnWave;
@@ -572,20 +574,28 @@ namespace CMOptimizer.Services
         /// <summary>WIM_DATA: mede o pico do buffer cheio e o devolve ao driver — o áudio em si é descartado.</summary>
         private void OnWave(IntPtr handle, uint message, IntPtr instance, IntPtr header, IntPtr reserved)
         {
-            if (message != WimData || _closing) return;
-            var done = Marshal.PtrToStructure<WaveHeader>(header);
-            var count = Math.Min((int)(done.BytesRecorded / 2), _samples.Length);
-            Marshal.Copy(done.Data, _samples, 0, count);
-            var peak = 0;
-            for (var i = 0; i < count; i++)
+            if (message != WimData) return;
+            // O contador segura o FreeHGlobal do Dispose enquanto este callback lê os buffers: sem ele,
+            // um WIM_DATA atrasado leria memória já liberada (queda do app no fio de áudio).
+            Interlocked.Increment(ref _inCallback);
+            try
             {
-                int sample = _samples[i];
-                if (sample < 0) sample = -sample;
-                if (sample > peak) peak = sample;
+                if (_closing) return;
+                var done = Marshal.PtrToStructure<WaveHeader>(header);
+                var count = Math.Min((int)(done.BytesRecorded / 2), _samples.Length);
+                Marshal.Copy(done.Data, _samples, 0, count);
+                var peak = 0;
+                for (var i = 0; i < count; i++)
+                {
+                    int sample = _samples[i];
+                    if (sample < 0) sample = -sample;
+                    if (sample > peak) peak = sample;
+                }
+                // Pico novo sobe na hora; no silêncio, o nível escorrega para baixo aos poucos (80% por buffer).
+                _level = Math.Max(peak / 32768f, _level * 0.8f);
+                if (!_closing) waveInAddBuffer(handle, header, HeaderSize);
             }
-            // Pico novo sobe na hora; no silêncio, o nível escorrega para baixo aos poucos (80% por buffer).
-            _level = Math.Max(peak / 32768f, _level * 0.8f);
-            if (!_closing) waveInAddBuffer(handle, header, HeaderSize);
+            finally { Interlocked.Decrement(ref _inCallback); }
         }
 
         /// <summary>Para, desprepara e fecha o waveIn; libera a memória dos buffers. Chamar duas vezes não faz mal.</summary>
@@ -606,6 +616,8 @@ namespace CMOptimizer.Services
                 waveInClose(_handle);
                 _handle = IntPtr.Zero;
             }
+            // Um callback que já tinha passado da checagem de _closing termina antes de a memória sumir.
+            SpinWait.SpinUntil(() => Volatile.Read(ref _inCallback) == 0);
             for (var i = 0; i < _headers.Length; i++)
                 if (_headers[i] != IntPtr.Zero)
                 {

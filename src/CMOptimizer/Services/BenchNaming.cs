@@ -34,8 +34,13 @@ namespace CMOptimizer.Services
         /// </summary>
         internal static string PlainLower(string text)
         {
+            string formD;
+            // Colagem com UTF-16 quebrado (surrogate sem par) faz o Normalize lançar: não pode derrubar
+            // o TextChanged de quem digita. Minúsculas ainda saem; o resultado segue estável (idempotente).
+            try { formD = text.Normalize(NormalizationForm.FormD); }
+            catch (ArgumentException) { return text.ToLowerInvariant(); }
             var sb = new StringBuilder(text.Length);
-            foreach (var c in text.Normalize(NormalizationForm.FormD))
+            foreach (var c in formD)
             {
                 if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
                 sb.Append(char.ToLowerInvariant(c));

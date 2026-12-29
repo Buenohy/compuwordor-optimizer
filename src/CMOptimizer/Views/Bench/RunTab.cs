@@ -59,7 +59,8 @@ namespace CMOptimizer.Views.Bench
             options.Children.Add(_fullSurface);
             _hints.SetResourceReference(FrameworkElement.StyleProperty, "Muted");
             options.Children.Add(_hints);
-            _reader.Click += async (_, _) => await BenchUi.Guard(InstallReader, _reader);
+            // _start também trava: instalar o leitor no meio de uma largada confundiria o driver.
+            _reader.Click += async (_, _) => await BenchUi.Guard(InstallReader, _reader, _start);
             options.Children.Add(_reader);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
             _start.SetResourceReference(FrameworkElement.StyleProperty, "Primary");
@@ -192,13 +193,23 @@ namespace CMOptimizer.Views.Bench
             var run = new BenchRun();
             run.Progress += (text, fraction, temp) => _root.Dispatcher.BeginInvoke(new Action(() =>
             {
+                // Corrida andando = técnico presente: o vigia de ociosidade não pode derrubar GLPI/servidor no meio.
+                _ctx.Touch();
                 _phaseText.Text = text;
                 _bar.Value = fraction;
                 _tempText.Text = temp is { } t ? "Temperatura agora: " + HeatReading.Text(t) : "";
             }));
+            // Se "Novo atendimento" rodar durante a corrida, o contexto troca de Extras: o relatório
+            // desta corrida é do PC ANTERIOR e não pode ser gravado como se fosse do novo.
+            var era = _ctx.Extras;
             try
             {
                 var report = await run.Run(_ctx, BenchProbe.Real(s, _ctx), o, _cts.Token);
+                if (!ReferenceEquals(era, _ctx.Extras))
+                {
+                    _ctx.Flow.Fail(BenchFlow.Run, "Novo atendimento começou no meio: esta corrida foi descartada.");
+                    return;
+                }
                 _ctx.Keep(report);
                 _ctx.Flow.Finish(BenchFlow.Run);
                 ShowVerdict(report);
@@ -233,7 +244,8 @@ namespace CMOptimizer.Views.Bench
             _stop.IsEnabled = on;
             _stop.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             _progressBox.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            foreach (var c in new Control[] { _phaseIn, _phaseOut, _fast, _fullSurface }) c.IsEnabled = !on;
+            // _reader entra na trava; ao soltar, o RefreshHints do chamador decide se ele volta (admin etc.).
+            foreach (var c in new Control[] { _phaseIn, _phaseOut, _fast, _fullSurface, _reader }) c.IsEnabled = !on;
             if (on) { _verdictBox.Visibility = Visibility.Collapsed; _bar.Value = null; _tempText.Text = ""; _phaseText.Text = "Preparando..."; }
         }
 
