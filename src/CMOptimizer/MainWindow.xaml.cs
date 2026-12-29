@@ -49,7 +49,20 @@ namespace CMOptimizer
             AppServices.Current.Tweaks.PendingChanged += ShowPending;
             AppServices.Current.Updater.Changed += ShowUpdate;
             PreviewMouseDown += (_, e) => { Touched = true; if (e.ChangedButton == System.Windows.Input.MouseButton.XButton1) e.Handled = Back(); };
-            PreviewKeyDown += (_, e) => { Touched = true; if (e.Key == System.Windows.Input.Key.System && e.SystemKey == System.Windows.Input.Key.Left && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Alt) e.Handled = Back(); };
+            PreviewKeyDown += (_, e) =>
+            {
+                Touched = true;
+                if (e.Key == System.Windows.Input.Key.System && e.SystemKey == System.Windows.Input.Key.Left && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Alt) e.Handled = Back();
+                if (e.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control && !Layout.IsCompact && !Dialog.IsVisible && !WelcomeBox.IsVisible)
+                {
+                    SearchBox.Focus();
+                    SearchBox.SelectAll();
+                    e.Handled = true;
+                }
+            };
+            // O popup da pesquisa não acompanha a janela: fecha ao mover, minimizar ou trocar de app.
+            Deactivated += (_, _) => CloseSearch();
+            LocationChanged += (_, _) => CloseSearch();
             Closed += (_, _) => { AppServices.Current.Live.WindowAsleep = false; Theme.Changed -= OnTheme; AppServices.Current.Tweaks.PendingChanged -= ShowPending; AppServices.Current.Updater.Changed -= ShowUpdate; CurrentPage?.OnHide(); };
             StateChanged += (_, _) => { FitMaximized(); AppServices.Current.Live.WindowAsleep = WindowState == WindowState.Minimized; };
             Loaded += (_, _) => { if (_here.Length == 0) Open("inicio"); ShowPending(); ShowUpdate(); };
@@ -108,6 +121,7 @@ namespace CMOptimizer
 
         private void Open(string address)
         {
+            CloseSearch();
             if (address == "ferramentas/virustotal") address = "virustotal"; // onde a conferência ficava até a versão 1.2
             if (!Layout.IsCompact) address = PageGroups.ForFull(address);
             var parts = address.Split('/');
@@ -165,6 +179,72 @@ namespace CMOptimizer
             "bancada" => new BenchPage(),
             _ => new SettingsPage()
         };
+
+        // ---------- pesquisa no app ----------
+
+        private List<SearchHit>? _searchIndex;
+
+        /// <summary>A cada tecla: filtra o índice e mostra na hora, sem esperar Enter.</summary>
+        private void SearchChanged(object sender, TextChangedEventArgs e)
+        {
+            var text = SearchBox.Text;
+            if (text.Trim().Length == 0) { CloseSearch(); return; }
+            var index = _searchIndex;
+            if (index == null)
+            {
+                index = AppSearch.Index(out var settled);
+                // Peças ainda sendo lidas (modo bancada): sem cache, a próxima tecla tenta de novo.
+                if (settled) _searchIndex = index;
+            }
+            var hits = AppSearch.Find(index, text);
+            SearchList.ItemsSource = hits;
+            SearchList.SelectedIndex = hits.Count > 0 ? 0 : -1;
+            SearchEmpty.Visibility = hits.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            SearchPop.IsOpen = true;
+        }
+
+        /// <summary>Setas escolhem na lista sem sair da caixa; Enter abre; Esc fecha e limpa.</summary>
+        private void SearchKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (!SearchPop.IsOpen) return;
+            int n = SearchList.Items.Count;
+            switch (e.Key)
+            {
+                case System.Windows.Input.Key.Down when n > 0:
+                    SearchList.SelectedIndex = (SearchList.SelectedIndex + 1) % n;
+                    e.Handled = true;
+                    break;
+                case System.Windows.Input.Key.Up when n > 0:
+                    SearchList.SelectedIndex = (SearchList.SelectedIndex - 1 + n) % n;
+                    e.Handled = true;
+                    break;
+                case System.Windows.Input.Key.Enter when SearchList.SelectedItem is SearchHit hit:
+                    OpenHit(hit);
+                    e.Handled = true;
+                    break;
+                case System.Windows.Input.Key.Escape:
+                    SearchBox.Clear(); // o TextChanged do texto vazio fecha o popup
+                    e.Handled = true;
+                    break;
+            }
+        }
+
+        private void SearchListClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (ItemsControl.ContainerFromElement(SearchList, (DependencyObject)e.OriginalSource) is ListBoxItem { Content: SearchHit hit })
+                OpenHit(hit);
+        }
+
+        /// <summary>O foco foi para outro lugar (os itens da lista não tomam foco): a pesquisa recolhe.</summary>
+        private void SearchLost(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) => CloseSearch();
+
+        private void OpenHit(SearchHit hit)
+        {
+            SearchBox.Clear(); // o TextChanged do texto vazio fecha o popup
+            Go(hit.Address);
+        }
+
+        private void CloseSearch() => SearchPop.IsOpen = false;
 
         // ---------- primeira abertura ----------
 

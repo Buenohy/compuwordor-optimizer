@@ -79,6 +79,9 @@ namespace CMOptimizer.Views
 
         public static PageGroup? Find(string id) => id == "windows" ? Tweaks() : Fixed.FirstOrDefault(g => g.Id == id) is { } g ? ForThisWindows(g) : null;
 
+        /// <summary>Os grupos fixos, já sem o que este Windows não tem: a pesquisa indexa por aqui.</summary>
+        public static IEnumerable<PageGroup> All() => Fixed.Select(ForThisWindows);
+
         /// <summary>Os apps que vêm com o Windows começaram no 10: antes dele, essa linha não aparece.</summary>
         private static PageGroup ForThisWindows(PageGroup g) =>
             AppServices.Current.Windows.Is10 || g.Entries.All(e => e.Address != "aplicativos/windows") ? g : new PageGroup(g.Id, g.Title, g.Text, g.Entries.Where(e => e.Address != "aplicativos/windows").ToArray());

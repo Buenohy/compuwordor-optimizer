@@ -40,6 +40,44 @@
                     <TextBlock Text="CMOptimizer" Style="{StaticResource H1}" FontSize="20" Margin="11,0,0,1" VerticalAlignment="Center" />
                 </StackPanel>
 
+                <!-- Pesquisa no app: filtra a cada tecla; Enter ou clique abre a página -->
+                <Grid DockPanel.Dock="Top" Margin="10,0,10,8">
+                    <TextBox x:Name="SearchBox" c:Ui.Icon="magnifying-glass" c:Ui.Placeholder="Pesquisar no app"
+                             AutomationProperties.Name="Pesquisar no app" ToolTip="Ache qualquer página ou ajuste (Ctrl+F)"
+                             TextChanged="SearchChanged" PreviewKeyDown="SearchKey" LostKeyboardFocus="SearchLost" />
+                    <Popup x:Name="SearchPop" PlacementTarget="{Binding ElementName=SearchBox}"
+                           AllowsTransparency="True" VerticalOffset="4" Width="330">
+                        <Border Style="{StaticResource Panel}" Padding="4" Margin="0,0,8,8">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.25" />
+                            </Border.Effect>
+                            <StackPanel>
+                                <ListBox x:Name="SearchList" BorderThickness="0" Background="Transparent" Focusable="False"
+                                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                         PreviewMouseLeftButtonUp="SearchListClick">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Focusable" Value="False" />
+                                            <Setter Property="Padding" Value="10,7" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Strong}" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="11.5"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock x:Name="SearchEmpty" Text="Nada com esse nome. Tente outra palavra."
+                                           Style="{StaticResource Muted}" Margin="10,8" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+
                 <StackPanel x:Name="NavBottom" DockPanel.Dock="Bottom" Margin="0,6,0,8">
                     <Button x:Name="AdminButton" Style="{StaticResource Quiet}" c:Ui.Icon="shield" Content="Abrir como administrador" Margin="8,0,8,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Padding="12,0" Foreground="{DynamicResource Attention}" Click="AdminClick" ToolTip="Algumas limpezas e ajustes só funcionam como administrador" />
