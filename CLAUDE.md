@@ -1,12 +1,14 @@
 # Compuword Optimizer (código: CMOptimizer)
 
 App da Compuword que otimiza, limpa e diagnostica o Windows. Versão atual: **2.0.1**. Há também um app Android (1.0.0), em projeto separado.
+Mapa visual do app (fluxogramas de navegação e dos fluxos): **`MAPA-DO-APP.md`**.
 
 O **nome exibido** é "Compuword Optimizer" (decisão do Gabriel, 29/12/2026): janela, menu, bandeja, mensagens, relatórios e instalador. **"CMOptimizer" segue como nome técnico** e NÃO muda: exe e pastas (`CMOptimizer.exe`, `%LocalAppData%\CMOptimizer`, `ProgramData`), chaves de Registro, mutexes/pipes (`Local\CMOptimizer.*`), o salt de `Secret`, o valor da inicialização automática, o prefixo do perfil Wi-Fi temporário e o texto assinado do `Updater` (mudar esse quebra a verificação RSA das versões publicadas).
 O manual completo é o `LEIA-ME.md`. Leia a seção do assunto antes de mexer nele.
 
 ## Regras de trabalho
 
+- **Docs vivos (pedido do Gabriel, 29/12)**: toda entrega atualiza, no mesmo commit, o que mudou em **três** arquivos — este `CLAUDE.md` (na seção pertinente; não é changelog), o `ARQUITETURA-BANCADA.md` (projeto vivo da bancada e das features grandes) e o **`MAPA-DO-APP.md`** (fluxogramas Mermaid do app inteiro: se a mudança criar/mover página, aba ou fluxo, o desenho muda junto).
 - Interface, mensagens, registros, comentários e nomes de teste em **português do Brasil**. Identificadores de código em inglês (no Android, em português).
 - Nunca publique, mostre ou versione `chave/` (assina as atualizações). Ela só existe no PC `nvme-intel`, com as versões antigas.
 - O repositório público recebe só programas, instaladores, fichas assinadas e README. **O código-fonte não vai para lá.**

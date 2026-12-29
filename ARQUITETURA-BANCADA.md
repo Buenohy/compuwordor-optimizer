@@ -1,6 +1,8 @@
 # Bancada: estresse técnico + envio ao GLPI (arquitetura)
 
 > Rascunho para discussão, antes de qualquer código. Cobre as duas novidades: o **estresse técnico de bancada** com envio ao GLPI (plugin Fields) e o **envio do resultado do DISM/SFC** ao GLPI.
+>
+> Versão **em desenhos** (fluxogramas da ordem das etapas, do caminho dos dados até o GLPI e do app inteiro): **`MAPA-DO-APP.md`**, na raiz. Os dois andam juntos: mudou etapa ou fluxo aqui, o desenho de lá muda no mesmo commit.
 
 ## 1. Objetivo e fluxo
 
