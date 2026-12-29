@@ -44,7 +44,8 @@
                 <Grid DockPanel.Dock="Top" Margin="10,0,10,8">
                     <TextBox x:Name="SearchBox" c:Ui.Icon="magnifying-glass" c:Ui.Placeholder="Pesquisar no app"
                              AutomationProperties.Name="Pesquisar no app" ToolTip="Ache qualquer página ou ajuste (Ctrl+F)"
-                             TextChanged="SearchChanged" PreviewKeyDown="SearchKey" LostKeyboardFocus="SearchLost" />
+                             TextChanged="SearchChanged" PreviewKeyDown="SearchKey" LostKeyboardFocus="SearchLost"
+                             GotKeyboardFocus="SearchReopen" PreviewMouseLeftButtonUp="SearchReopen" />
                     <Popup x:Name="SearchPop" PlacementTarget="{Binding ElementName=SearchBox}"
                            AllowsTransparency="True" VerticalOffset="4" Width="330">
                         <Border Style="{StaticResource Panel}" Padding="4" Margin="0,0,8,8">
@@ -70,7 +71,8 @@
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <c:Icon Kind="{Binding Icon}" Size="16" VerticalAlignment="Top" Margin="0,2,9,0" />
+                                                <c:Icon Kind="{Binding Icon}" Size="16" VerticalAlignment="Top" Margin="0,2,9,0"
+                                                        Foreground="{DynamicResource Accent}" />
                                                 <StackPanel Grid.Column="1">
                                                     <TextBlock Text="{Binding Title}" Style="{StaticResource Strong}" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="11.5"

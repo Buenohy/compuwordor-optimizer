@@ -57,6 +57,7 @@ namespace CMOptimizer
                 {
                     SearchBox.Focus();
                     SearchBox.SelectAll();
+                    SearchReopen(); // a caixa já podia estar focada: o foco sozinho não reabriria
                     e.Handled = true;
                 }
             };
@@ -185,7 +186,22 @@ namespace CMOptimizer
         private List<SearchHit>? _searchIndex;
 
         /// <summary>A cada tecla: filtra o índice e mostra na hora, sem esperar Enter.</summary>
-        private void SearchChanged(object sender, TextChangedEventArgs e)
+        private void SearchChanged(object sender, TextChangedEventArgs e) => SearchRefresh();
+
+        /// <summary>
+        /// A lista é o reflexo de "caixa em uso com algo digitado": volta quando o foco retorna à
+        /// caixa (inclusive ao voltar para o app) e no clique ou Ctrl+F com ela já focada. Aberta,
+        /// nada a fazer — reabrir zeraria a seleção feita com as setas.
+        /// </summary>
+        private void SearchReopen(object sender, RoutedEventArgs e) => SearchReopen();
+
+        private void SearchReopen()
+        {
+            if (!SearchPop.IsOpen) SearchRefresh();
+        }
+
+        /// <summary>Refaz a busca com o texto atual e abre a lista; sem texto, fecha.</summary>
+        private void SearchRefresh()
         {
             var text = SearchBox.Text;
             if (text.Trim().Length == 0) { CloseSearch(); return; }
